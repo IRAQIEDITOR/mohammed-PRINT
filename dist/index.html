@@ -1,0 +1,168 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>محمد | تجهيز المستمسكات</title><meta name="theme-color" content="#112e3b"><meta name="description" content="قص وترتيب وطباعة المستمسكات على جهازك، دون رفع الصور إلى خادم.">
+<link rel="stylesheet" href="styles.css"><script defer src="cache.js"></script></head><body>
+<header class="top"><div class="top-inner"><div class="brand"><div class="brand-mark" aria-hidden="true">م</div><div><b>محمد</b><span>استنساخ المستمسكات</span></div></div><button id="resetBtn" class="reset-btn" onclick="resetAll()"><span class="cross">＋</span> معاملة جديدة</button></div></header>
+<main>
+<div class="workspace-title"><div><h1>تجهيز المستمسكات</h1><p>من صورة الهاتف إلى ورقة جاهزة للطباعة</p></div><span class="privacy">الصور تبقى على جهازك</span></div>
+<section id="upload" class="box">
+<div id="drop" class="drop"><div class="upload-icon"><svg width="42" height="40" viewBox="0 0 52 48" fill="none" stroke="#116f60" stroke-width="2.4" stroke-linecap="round"><rect x="3" y="12" rx="5" width="46" height="32"/><circle cx="26" cy="27" r="10"/><path d="M14 12l4-7h16l4 7"/></svg></div><h2>أضف صور المستمسكات</h2><p>ارفع الوجه والظهر بأي ترتيب، أو اسحب الصور هنا</p>
+<div class="upload-actions"><button class="primary" onclick="choose()">＋ اختيار الصور</button><button onclick="$('camera').click()">تصوير بالكاميرا</button><button id="demo" onclick="demo()">جرّب مثال</button></div><small>للأفضل، اجعل الحواف الأربع واضحة في الصورة.</small></div>
+<nav class="opt"><label><input type="checkbox" id="auto" checked> قص تلقائي</label><label><input type="checkbox" id="read" checked> ربط الوجه بالظهر</label><label><input id="sharpen" type="checkbox" checked> توضيح الصور</label><span id="engineNote">المكتبات تُحمَّل أول مرة</span></nav>
+<div id="meter" class="progress-panel" role="progressbar" aria-label="تقدم معالجة المستمسكات" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><div class="progress-head"><span id="progressStage">جاري تجهيز المحرك</span><span id="progressPercent">0%</span></div><div class="meter-track"><div class="meter-fill" id="meterFill"></div></div><span id="progressDetail" role="status">قد يستغرق تحميل المكتبات أول مرة بعض الوقت.</span></div>
+<div id="status" role="status"></div>
+</section>
+<section class="box" id="review" hidden>
+<div class="section-title"><h2>مراجعة المستمسكات</h2><small>اضغط على الصورة للتعديل أو النقل</small></div>
+<div class="columns"><span>الوجه</span><span>الظهر</span><span>ترتيب</span></div>
+<div id="list"></div>
+<nav class="foot"><button onclick="add()">＋ سطر فارغ</button><button onclick="add();setKind(rows.length-1,'food')">＋ أضف بطاقة تموينية</button><button id="clean" hidden onclick="rows=rows.filter(r=>r.c.some(Boolean));moving=null;render()">احذف الأسطر الفارغة</button><button class="left primary" onclick="$('printing').scrollIntoView({behavior:'smooth'})">معاينة الطباعة</button></nav>
+</section>
+<section id="printing" hidden class="box"><div class="section-title"><h2>معاينة الطباعة</h2><small>ورق A4 • القياس الفعلي</small></div><div class="print"><select id="mode" onchange="page=0;preview()"><option value="two">على الوجهين</option><option value="one">وجه واحد</option></select><button class="primary" onclick="saveFile('pdf',true)">اطبع</button><button onclick="saveFile('docx')">نزّل Word</button><button onclick="saveFile('pdf')">نزّل PDF</button></div>
+<div id="summary"></div><div class="sheets"><div class="paper"><div class="sheet" id="sheet"></div><span id="flabel"></span></div><div class="paper" id="backpage"><div class="sheet" id="bsheet"></div><span id="blabel"></span></div></div>
+<footer id="paging"><button onclick="page--;preview()">السابق</button><span id="counter"></span><button onclick="page++;preview()">التالي</button></footer><center><small id="hint"></small></center>
+<details><summary>معايرة الظهر بالملم</summary><label>يمين <input id="dx" type="number" value="0" min="-5" max="5" oninput="preview()"></label> <label>أسفل <input id="dy" type="number" value="0" min="-5" max="5" oninput="preview()"></label></details></section>
+<p class="small">احفظ الملف قبل بدء معاملة جديدة. تأكد من مطابقة الأرقام والقياس قبل الطباعة.</p>
+</main>
+<div class="site-foot"><section class="donation" aria-label="دعم تطوير المشروع"><div class="donation-info"><span class="heart" aria-hidden="true">♥</span><div><h3>ادعم تطوير أعمالنا</h3><p>مساهمتك تساعدنا على تحسين الخدمة باستمرار.</p></div></div><div class="donation-buttons"><span class="superqi-label" aria-label="سوبر كي">SuperQi</span><a class="donate-btn" href="https://m.banqi.qi.iq/shortlink/web/csb/xx33s9k5." target="_blank" rel="noopener noreferrer">تبرّع عبر سوبر كي</a></div></section><p class="note">تتم عملية الدفع خارج الموقع عبر خدمة سوبر كي.</p><div class="credits">محمد • تجهيز المستمسكات</div></div>
+
+<input hidden id="camera" type="file" capture="environment" accept="image/*" onchange="loadFiles([...this.files]);this.value=''">
+<dialog id="rowMenu"><h3 id="rowTitle"></h3><footer><button onclick="$('rowMenu').close();swap(chosenRow,0,chosenRow,1)">تبديل الوجه والظهر</button><button onclick="$('rowMenu').close();removeRow(chosenRow)">حذف السطر</button><button onclick="$('rowMenu').close()">رجوع</button></footer></dialog>
+<dialog id="warning"><h3>راجع المستمسكات</h3><div id="warnings" style="white-space:pre-line;max-height:42vh;overflow:auto"></div><p>الخانة الناقصة تظل فارغة. تقدر تضيف الصورة بالضغط عليها.</p><footer><button class="primary" onclick="$('warning').close();$('review').scrollIntoView()">مراجعة الترتيب</button><button id="anyway">اطبع على أي حال</button></footer></dialog>
+<dialog id="actions"><nav><b id="which"></b><button class="left" onclick="$('actions').close()">إغلاق</button></nav><img id="enlarged"><footer><button id="compare" onclick="compareView()">قبل التوضيح</button><button class="primary" onclick="action(edit)">تعديل الزوايا</button><button onclick="action(rotateOne)">تدوير</button><button onclick="action(move)">نقل</button><button onclick="action(copyCard)">نسخ</button><button onclick="action(clearSlot)">حذف</button></footer></dialog>
+<input hidden type="file" multiple accept="image/jpeg,image/png,image/webp,image/bmp" id="files">
+<dialog id="editor"><nav><h3>ضبط زوايا البطاقة</h3><button class="left" onclick="$('editor').close()">إغلاق</button></nav><p>اسحب النقاط إلى حواف المستمسك. الدوران يُطبَّق بعد القص.</p><canvas id="cv"></canvas><nav><button onclick="full()">كامل الصورة</button><button onclick="turn()">تدوير <span id="degree"></span></button><label><input type="checkbox" id="enh"> توضيح الصورة</label><button class="primary left" onclick="applyEdit()">تطبيق</button></nav></dialog>
+<div id="toast" hidden></div>
+<script async src="opencv.js"></script><script src="local.js"></script><script src="batch.js"></script><script defer src="tesseract.min.js"></script><script defer src="docx.js"></script><script defer src="jspdf.umd.min.js"></script><script>
+const $=id=>document.getElementById(id),sizes={id:[85.6,54,'البطاقة الوطنية'],home:[91,60,'بطاقة السكن'],military:[85.6,54,'هوية عسكرية'],driver:[85.6,54,'إجازة سوق'],voter:[85.6,54,'بطاقة الناخب'],student:[85.6,54,'هوية طالب'],work:[85.6,54,'هوية وظيفية'],civil:[85.6,54,'هوية أحوال / جنسية'],other:[85.6,54,'نوع غير محدد'],food:[43,60,'تموينية (قياس يدوي)'],custom:[90,60,'قياس مخصص']};
+let rows=[],page=0,target=null,moving=null,busy=false,timer,epoch=0,progressValue=0;
+const exportURLs=new Set();
+function progress(p,stage,detail){progressValue=Math.max(progressValue,Math.min(100,p));$('meterFill').style.transform='scaleX('+progressValue/100+')';$('meter').setAttribute('aria-valuenow',Math.round(progressValue));$('progressPercent').textContent=Math.round(progressValue)+'%';$('progressStage').textContent=stage;$('progressDetail').textContent=detail;}
+function setBusy(value){busy=value;$('drop').inert=value;document.querySelector('.opt').inert=value;$('review').inert=value;$('printing').inert=value;$('resetBtn').disabled=value;}
+function tell(s){$('toast').hidden=false;$('toast').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,4200)}
+function add(a=null,b=null){let k=a?.kind||b?.kind||'id';if(!sizes[k])k='other';rows.push({c:[a,b],k,w:sizes[k][0],h:sizes[k][1]});if(!busy)render()}
+async function resetAll(){
+ if(busy)return tell('انتظر اكتمال المعالجة');
+ if(rows.length&&!confirm('بدء معاملة جديدة؟ سيتم حذف صور وبيانات المعاملة الحالية من التطبيق.'))return;
+ setBusy(true);epoch++;
+ rows=[];moving=null;target=null;page=0;editing=null;pts=null;rot=0;drag=-1;selected=[];chosenRow=0;
+ original.onload=null;original.onerror=null;original.removeAttribute('src');
+ $('enlarged').removeAttribute('src');canvas.width=canvas.height=1;
+ for(const id of ['files','camera'])$(id).value='';
+ for(const d of document.querySelectorAll('dialog'))if(d.open)d.close();
+ $('anyway').onclick=null;for(const id of ['warnings','which','rowTitle','degree'])$(id).textContent='';
+ for(const url of exportURLs)URL.revokeObjectURL(url);exportURLs.clear();
+ $('status').textContent='';$('meter').hidden=true;progressValue=0;progress(0,'جاري تجهيز المحرك','');
+ clearTimeout(timer);$('toast').hidden=true;
+ render();
+ try{await closeOCR(defaultOCR)}finally{setBusy(false);tell('تم مسح المعاملة. المكتبات جاهزة للاستخدام التالي.')}
+}
+function choose(i=null,j=null){target=i===null?null:[i,j];$('files').multiple=!target;$('files').click()}
+$('files').onchange=e=>{loadFiles([...e.target.files],target);e.target.value=''}
+document.ondragover=e=>{e.preventDefault();if(!busy&&[...e.dataTransfer.types].includes('Files'))$('drop').classList.add('dragging')};document.ondragleave=e=>{if(!e.relatedTarget)$('drop').classList.remove('dragging')};document.ondrop=e=>{e.preventDefault();$('drop').classList.remove('dragging');if(e.dataTransfer.files.length)loadFiles([...e.dataTransfer.files])}
+document.onpaste=e=>{if(e.clipboardData.files.length)loadFiles([...e.clipboardData.files])}
+async function demo(){let generation=epoch;try{let r=await fetch('sample.jpg');if(!r.ok)throw Error('sample');let f=await r.blob();if(generation!==epoch||busy)return;$("read").checked=true;loadFiles([f])}catch{tell('تعذر تحميل المثال، جرّب مرة أخرى')}}
+function data(f){return new Promise((resolve,reject)=>{let r=new FileReader;r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(f)})}
+async function loadFiles(files,dest=null){
+if(busy||!files.length)return;setBusy(true);moving=null;
+const read=$('read').checked,auto=$('auto').checked,sharpen=$('sharpen').checked;
+$('meter').hidden=false;progressValue=0;$('meterFill').style.transform='scaleX(0)';$('status').textContent='';progress(3,'جاري تجهيز المحرك','قد يستغرق تحميل المكتبات أول مرة بعض الوقت.');
+try{
+const result=await runLocalBatch(files,async(f)=>{
+ if(f.size>25*1024**2)throw Error('file size');
+ let raw=await data(f),src=raw;if(f.size>3200000)src=(await source(raw)).toDataURL('image/jpeg',.97);
+ let found=await api('scan',{src,auto});
+ if(dest&&found.length>1)found=await api('scan',{src,auto:false});
+ for(let c of found)Object.assign(c,{src,rot:0,enhance:false,ids:[]});
+ return found;
+},{read,sharpen,onProgress:({scanned,detected,processed,total,lanes})=>{
+ const done=3+24*scanned/Math.max(1,total)+68*processed/Math.max(1,total,detected);
+ progress(Math.min(95,done),scanned<total?'قص وتحليل المستمسكات':'تحليل وتوضيح الصور','تم قص '+scanned+' من '+total+' • معالجة '+processed+' من '+detected+' • '+lanes+' مسار');
+}});
+let {cards,failed:fail,errors,elapsed}=result;progress(97,'ترتيب النتائج','جاري تجهيز المعاينة');
+if(dest&&cards.length){let r=rows[dest[0]],pair=r.c.slice();pair[dest[1]]=cards[0];let reason=pairProblem(...pair);
+if(reason){if(cards[0].side==='back')add(null,cards[0]);else add(cards[0]);tell(reason+'، فصلت الصور للمراجعة')}
+else{r.c=pair;r.provisional=false;r.suggest=!!(pair[0]&&pair[1]&&shared(...pair))}}
+else organize(cards);
+render();progress(100,'اكتملت المعالجة','النتائج جاهزة للمراجعة');await new Promise(r=>setTimeout(r,280));$('status').textContent='الصور المستخرجة: '+cards.length+' • الأزواج المقترحة بالمعاملة: '+rows.filter(r=>r.suggest).length+' • الزمن: '+(elapsed/1000).toFixed(1)+' ث'+(fail?' • صور تعذرت قراءتها: '+fail:'')+(errors?' • تعذرت قراءة الأرقام لبعض البطاقات':'');
+}catch(e){tell('تعذرت معالجة الدفعة، حاول رفعها مرة أخرى.');console.error(e?.message||'batch failed');}
+finally{$('meter').hidden=true;setBusy(false)}}
+function swap(i,j,k,l){let a=rows[i],b=rows[k];if(!a||!b){moving=null;return}[a.c[j],b.c[l]]=[b.c[l],a.c[j]];a.suggest=b.suggest=false;a.provisional=b.provisional=false;moving=null;render()}
+function move(i,j){if(moving)swap(...moving,i,j);else{moving=[i,j];render();tell('اضغط الخانة المطلوبة، أو نفس الصورة للإلغاء')}}
+function reorder(i,n){if(rows[i+n]){[rows[i],rows[i+n]]=[rows[i+n],rows[i]];moving=null;render()}}
+function removeRow(i){if(!rows[i].c.some(Boolean)||confirm('حذف هذا السطر؟')){rows.splice(i,1);moving=null;render()}}
+function setKind(i,k){Object.assign(rows[i],{k,w:sizes[k][0],h:sizes[k][1]});if(!busy)render()}
+let selected=[],chosenRow=0;
+function rowOptions(i){chosenRow=i;$('rowTitle').textContent='السطر '+(i+1)+' • '+sizes[rows[i].k][2]+' • '+rows[i].w+' × '+rows[i].h+' ملم';$('rowMenu').showModal()}
+function inspect(i,j){
+ if(moving)return move(i,j);
+ if(!rows[i].c[j])return choose(i,j);
+ selected=[i,j];$('which').textContent=(j?'الظهر':'الوجه')+' • '+(i+1);
+ $('compare').textContent=rows[i].c[j].enhance?'عرض الأصل':'توضيح الصورة';$('enlarged').src=rows[i].c[j].img;$('actions').showModal()
+}
+async function compareView(){
+ let [i,j]=selected,c=rows[i].c[j],generation=epoch;$('compare').disabled=true;
+ try{await enhanced(c,!c.enhance);if(generation!==epoch)return;$('enlarged').src=c.img;$('compare').textContent=c.enhance?'عرض الأصل':'توضيح الصورة';render()}finally{$('compare').disabled=false}
+}
+function action(fn){$('actions').close();$('enlarged').removeAttribute('src');fn(...selected)}
+async function rotateOne(i,j){let c=rows[i].c[j];let rot=(c.rot+1)%4;let {img}=await api('crop',{src:c.src,p:c.p,rot,enhance:false});Object.assign(c,{img,rot,base:img});await enhanced(c,c.enhance);render()}
+function clearSlot(i,j){rows[i].c[j]=null;rows[i].suggest=false;rows[i].provisional=false;render()}
+function slot(c,i,j){
+ let x=i+','+j,label=j?'الظهر':'الوجه';let attr=`onclick="inspect(${x})" ondrop="if(moving){event.preventDefault();swap(...moving,${x})}"`;
+ return `<div class="slot ${moving?.join(',')===x?'pick':''}" style="--ratio:${rows[i].w}/${rows[i].h}">${c?`<img draggable="true" alt="${label} ${i+1}" tabindex="0" role="button" onkeydown="if(event.key==='Enter')inspect(${x})" ondragstart="moving=[${x}]" ondragend="moving=null" ${attr} src="${c.img}">`:`<button class="missing" ${attr}>${moving?'وضع هنا':label+' ناقص<br>＋ إضافة صورة'}</button>`}</div>`
+}
+function copyCard(i,j){let r=rows[i];rows.splice(i+1,0,{...r,c:[{...r.c[j],ids:[],runs:[]},null],suggest:false});render()}
+function combine(i,k){
+ if(k==='')return;
+ let a=rows[i],b=rows[+k];if(!a.c[0]||!b.c[1]||a.c[1]||b.c[0])return;
+ a.c[1]=b.c[1];a.suggest=false;a.provisional=false;rows.splice(+k,1);moving=null;render()
+}
+function render(){
+ if(!busy)$('status').textContent=rows.length?'صور المعاملة: '+rows.flatMap(r=>r.c).filter(Boolean).length+' • الأزواج المقترحة: '+rows.filter(r=>r.suggest).length:'';
+ $('review').hidden=$('printing').hidden=!rows.length;$('upload').classList.toggle('compact',!!rows.length);
+ $('clean').hidden=!rows.some(r=>!r.c.some(Boolean));
+ let names={id:'وطنية',home:'سكن',food:'تموينية',military:'عسكرية',driver:'سوق',voter:'ناخب',student:'طالب',work:'وظيفية',civil:'أحوال',other:'غير محدد',custom:'مخصص'};
+ $('list').innerHTML=rows.map((r,i)=>{
+ let choices=rows.map((b,j)=>b.k===r.k&&b.c[1]&&!b.c[0]?`<option value="${j}">ظهر السطر ${j+1}</option>`:'').join('');
+ return `<div class="row">${slot(r.c[0],i,0)+slot(r.c[1],i,1)}
+ <div class="tools"><b>${i+1}</b><select title="نوع المستمسك" onchange="setKind(${i},this.value)">${Object.keys(sizes).map(k=>`<option value="${k}" ${k===r.k?'selected':''}>${names[k]}</option>`).join('')}</select><button aria-label="رفع السطر" onclick="reorder(${i},-1)" ${i?'':'disabled'}>▲</button><button aria-label="تنزيل السطر" onclick="reorder(${i},1)" ${i===rows.length-1?'disabled':''}>▼</button><button title="خيارات السطر" aria-label="خيارات السطر ${i+1}" class="more" onclick="rowOptions(${i})">•••</button></div>
+ <div class="caption">${pairProblem(...r.c)?'<span class="warn">'+pairProblem(...r.c)+'</span>':''}${r.c.some(c=>c?.review)?'<span class="warn">راجع القص أو القراءة</span>':''}
+ ${r.provisional?'<span class="warn">ربط حسب النوع فقط — تأكد من المطابقة</span>':''}${r.suggest&&!r.provisional?'<span style="color:#116f60">✓ تطابق رقم مقروء</span>':''}
+
+ ${r.c[0]&&!r.c[1]&&choices?`<select onchange="combine(${i},this.value)"><option value="">اختر الظهر يدوياً</option>${choices}</select>`:''}
+ ${!['id','home'].includes(r.k)?['w','h'].map((x,k)=>`<input type="number" title="${k?'ارتفاع':'عرض'} بالملم" value="${r[x]}" onchange="rows[${i}].${x}=Math.max(10,Math.min(${k?62:91},+this.value));render()">`).join(' × ')+' ملم':''}
+</div></div>`
+ }).join('');preview()
+}
+function options(){let clamp=id=>Math.max(-5,Math.min(5,+$(id).value||0));return {duplex:$('mode').value==='two',dx:clamp('dx'),dy:clamp('dy')}}
+function preview(){
+ let {duplex:d,dx,dy}=options(),n=d?8:4,count=Math.max(1,Math.ceil(rows.length/n));page=Math.max(0,Math.min(count-1,page));
+ $('sheet').replaceChildren();$('bsheet').replaceChildren();$('backpage').hidden=!d;
+ rows.slice(page*n,page*n+n).forEach((r,j)=>r.c.forEach((c,f)=>{
+ if(!c)return;let side=d?f:0,pos=d?(j^1^side):2*j+1-f,im=new Image;im.src=c.img;
+ im.style.cssText='width:'+r.w/2.1+'%;height:'+r.h/2.97+'%;left:'+((57+96*(pos%2)-r.w/2+side*dx)/2.1)+'%;top:'+((46+68*Math.floor(pos/2)-r.h/2+side*dy)/2.97)+'%';$(side?'bsheet':'sheet').append(im)
+ }));
+ $('flabel').textContent='ورقة '+(page+1)+(d?' • الوجه':'');$('blabel').textContent='ورقة '+(page+1)+' • الظهر';
+ $('counter').textContent=(page+1)+' من '+count;$('paging').hidden=count===1;
+ $('hint').textContent='A4 • حجم فعلي 100%'+(d?' • قلب على الحافة الطويلة':' • الوجه يمين والظهر يسار');
+ $('summary').textContent='الصور: '+rows.flatMap(r=>r.c).filter(Boolean).length+'  •  أسطر ناقصة: '+rows.filter(r=>r.c.filter(Boolean).length===1).length
+}
+async function saveFile(fmt,open=false,bypass=false){
+if(!rows.some(r=>r.c.some(Boolean)))return tell('أضف صور المستمسكات أولاً');
+let issues=rows.flatMap((r,i)=>{let [a,b]=r.c,warning=pairProblem(a,b)||(r.provisional?'ربط حسب النوع فقط — راجع قبل الطباعة':a&&!b?'الظهر ناقص':!a&&b?'الوجه ناقص':'');return warning?['السطر '+(i+1)+' • '+warning]:[]});
+if(issues.length&&!bypass){$('warnings').textContent=issues.join('\n');$('anyway').textContent=open?'اطبع على أي حال':'نزّل على أي حال';$('anyway').onclick=()=>{$('warning').close();saveFile(fmt,open,true)};$('warning').showModal();return}
+let generation=epoch,tab=open?window.open('about:blank','_blank'):null;
+try{let blob=await api(fmt,{...options(),rows:rows.map(r=>[r.c[0]?.img||null,r.c[1]?.img||null,r.w,r.h])},true);
+if(generation!==epoch){tab?.close();return}let url=URL.createObjectURL(blob);exportURLs.add(url);if(tab)tab.location.href=url;else{let a=document.createElement('a');a.href=url;a.download='Mohammed-'+Date.now()+'.'+fmt;a.click()}setTimeout(()=>{URL.revokeObjectURL(url);exportURLs.delete(url)},300000)}
+catch(e){tab?.close();tell(e.message)}}
+let original=new Image(),editing,pts,rot,drag=-1,canvas=$('cv'),ctx=canvas.getContext('2d');
+function edit(i,j){moving=null;editing=rows[i].c[j];pts=editing.p.map(p=>p.slice());rot=editing.rot;$('enh').checked=editing.enhance;
+original.onload=()=>{let s=Math.min(1,1100/Math.max(original.width,original.height));canvas.width=original.width*s;canvas.height=original.height*s;draw();$('editor').showModal()};original.src=editing.src}
+function turn(){rot=(rot+1)%4;draw()}
+function full(){pts=[[0,0],[1,0],[1,1],[0,1]];draw()}
+function draw(){let w=canvas.width,h=canvas.height;$('degree').textContent=rot*90+'°';ctx.drawImage(original,0,0,w,h);ctx.beginPath();pts.forEach(([x,y])=>ctx.lineTo(x*w,y*h));ctx.closePath();ctx.strokeStyle='#00ffcb';ctx.lineWidth=w/250;ctx.stroke();ctx.fillStyle='#00ffcb22';ctx.fill();ctx.fillStyle='#00776b';ctx.strokeStyle='white';for(let [x,y] of pts){ctx.beginPath();ctx.arc(x*w,y*h,Math.max(w,h)*.018,0,7);ctx.fill();ctx.stroke()}}
+function point(e){let b=canvas.getBoundingClientRect();return [(e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height].map(x=>Math.max(0,Math.min(1,x)))}
+canvas.onpointerdown=e=>{let [x,y]=point(e),ds=pts.map(([a,b])=>Math.hypot(a-x,b-y));drag=ds.indexOf(Math.min(...ds));canvas.setPointerCapture(e.pointerId)}
+canvas.onpointermove=e=>{if(drag>=0){pts[drag]=point(e);draw()}}
+canvas.onpointerup=canvas.onpointercancel=()=>drag=-1;
+async function applyEdit(){try{let card=editing,generation=epoch,args={src:card.src,p:pts,rot,enhance:$('enh').checked},res=await api('crop',{...args,enhance:false});if(generation!==epoch)return;Object.assign(card,args,res,{base:res.img,review:false,ids:[],runs:[]});await enhanced(card,args.enhance);if(generation!==epoch)return;let row=rows.find(r=>r.c.includes(card));if(row)row.suggest=false;$('editor').close();render()}catch{alert('تحقق من ترتيب الزوايا الأربع دون تقاطع.')}}
+render()
+</script></body></html>
