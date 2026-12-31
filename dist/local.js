@@ -2,11 +2,11 @@ const waitCV=async()=>{for(let i=0;i<300;i++){if(window.cv?.Mat)return;await new
 const frame=[[0,0],[1,0],[1,1],[0,1]];
 function surface(w,h){let a=document.createElement('canvas');a.width=Math.round(w);a.height=Math.round(h);return a}
 async function source(src){let img=new Image;img.src=src;await img.decode();let s=Math.min(1,2400/Math.max(img.width,img.height)),c=surface(img.width*s,img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c}
-function findCards(canvas){
+function findCardsLegacy(canvas,prepared={}){
  const near=closeup(canvas);if(near)return [near];
  const patterned=patternedSurface(canvas);if(patterned)return patterned;
- const onDesk=onTable(canvas);if(onDesk)return onDesk.map(p=>tuneBorders(canvas,p));
- const light=lightSurface(canvas);if(light)return light.map(p=>tuneBorders(canvas,p));
+ const onDesk="desk" in prepared?prepared.desk:onTable(canvas);if(onDesk)return onDesk.map(p=>tuneBorders(canvas,p));
+ const light="light" in prepared?prepared.light:lightSurface(canvas);if(light)return light.map(p=>tuneBorders(canvas,p));
  const k=Math.min(1350/Math.max(canvas.width,canvas.height),Math.max(1,650/Math.max(canvas.width,canvas.height))),a=surface(canvas.width*k,canvas.height*k);a.getContext('2d').drawImage(canvas,0,0,a.width,a.height);
  const mat=cv.imread(a),g=new cv.Mat(),m=new cv.Mat(),kernel=cv.Mat.ones(5,5,cv.CV_8U),out=[],W=a.width,H=a.height;
  try{
@@ -139,6 +139,124 @@ function findCards(canvas){
  if(!keep.some(t=>Math.max(0,Math.min(t.r,e.r)-Math.max(t.x,e.x))*Math.max(0,Math.min(t.b,e.b)-Math.max(t.y,e.y))>.38*Math.min((e.r-e.x)*(e.b-e.y),(t.r-t.x)*(t.b-t.y))))keep.push(e)}
  return keep.sort((a,b)=>a.my-b.my+.12*(a.mx-b.mx)).slice(0,16).map(e=>{if(!e.fitted)e.p=refine(a,e.p,keep.length>1);e.p.review=e.score<1.85;return keep.length===1?tuneBorders(canvas,e.p):e.p})
 }
+// Search independently for several complete card borders before the legacy
+// single-card shortcuts. A lone candidate never overrides the tuned V7 path.
+function multiCardContours(canvas){
+ const k=Math.min(1,1000/Math.max(canvas.width,canvas.height)),a=surface(canvas.width*k,canvas.height*k),W=a.width,H=a.height;
+ if(Math.min(W,H)<170)return [];
+ const g2=a.getContext('2d');g2.drawImage(canvas,0,0,W,H);
+ const pixels=g2.getImageData(0,0,W,H).data,mat=cv.imread(a),gray=new cv.Mat(),mask=new cv.Mat(),K=cv.Mat.ones(5,5,cv.CV_8U),out=[];
+ const area=p=>Math.abs(p.reduce((sum,[x,y],i)=>sum+x*p[(i+1)%4][1]-y*p[(i+1)%4][0],0)/2);
+ const bounds=p=>[Math.min(...p.map(v=>v[0])),Math.min(...p.map(v=>v[1])),Math.max(...p.map(v=>v[0])),Math.max(...p.map(v=>v[1]))];
+ const overlap=(a,b)=>Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1]))/Math.min((a[2]-a[0])*(a[3]-a[1]),(b[2]-b[0])*(b[3]-b[1]));
+ function rgb(x,y){x=Math.round(x);y=Math.round(y);if(x<0||x>=W||y<0||y>=H)return null;const i=(y*W+x)*4;return [pixels[i],pixels[i+1],pixels[i+2]]}
+ function rate(p,fill){
+  const A=area(p)/(W*H),l=lengths(p),q=(l[0]+l[2])/(l[1]+l[3]),r=Math.max(q,1/q),short=Math.min(...l);
+  if(A<.027||A>.82||r<1.27||r>1.97||short<52||fill<.76)return;
+  if(p.some(([x,y])=>x<2||y<2||x>W-3||y>H-3))return;
+  let ang=0;for(let j=0;j<4;j++){let [x,y]=p[j],[u,v]=p[(j+1)%4],[z,t]=p[(j+2)%4];ang+=Math.abs((u-x)*(z-u)+(v-y)*(t-v))/(l[j]*l[(j+1)%4]);}if(ang>1.15)return;
+  // Contrast is measured across all four *external* borders rather than
+  // just text inside the document. Require reliable evidence on each side.
+  const borders=[];
+  for(let j=0;j<4;j++){
+   const [x,y]=p[j],[u,v]=p[(j+1)%4],nx=(v-y)/l[j],ny=(x-u)/l[j],step=Math.max(2,short*.019);
+   let good=0,mean=0;
+   for(let i=2;i<=22;i++){
+    const X=x+(u-x)*i/24,Y=y+(v-y)*i/24;
+    let best=0;for(let t of [-step,0,step]){
+     const a=rgb(X+nx*(t-step),Y+ny*(t-step)),b=rgb(X+nx*(t+step),Y+ny*(t+step));
+     if(a&&b)best=Math.max(best,a.reduce((s,v,k)=>s+Math.abs(v-b[k]),0)/3);
+    }
+    good+=best>20;mean+=Math.min(70,best);
+   }
+   borders.push({good:good/21,mean:mean/21});
+  }
+  if(borders.some(b=>b.good<.52||b.mean<17))return;
+  let score=borders.reduce((s,t)=>s+t.mean,0)/4+30*Math.sqrt(A)-12*ang-7*Math.abs(r-1.58);
+  out.push({p,b:bounds(p),A,score});
+ }
+ try{
+  cv.cvtColor(mat,gray,cv.COLOR_RGBA2GRAY);cv.GaussianBlur(gray,gray,new cv.Size(3,3),0);
+  for(let pass=0;pass<7;pass++){
+   if(pass<3)cv.Canny(gray,mask,[16,32,55][pass],[48,96,165][pass]);
+   else cv.threshold(gray,mask,[0,0,0,0,150,195,225][pass],255,pass===3?cv.THRESH_BINARY|cv.THRESH_OTSU:cv.THRESH_BINARY);
+   cv.morphologyEx(mask,mask,cv.MORPH_CLOSE,K);
+   const contours=new cv.MatVector(),hier=new cv.Mat();
+   try{
+    cv.findContours(mask,contours,hier,cv.RETR_LIST,cv.CHAIN_APPROX_SIMPLE);
+    for(let i=0;i<contours.size();i++){
+     const c=contours.get(i),hull=new cv.Mat(),poly=new cv.Mat();
+     try{
+      const A=cv.contourArea(c);if(A<W*H*.027||A>W*H*.84)continue;
+      cv.convexHull(c,hull);
+      for(const eps of [.014,.025,.038]){
+       cv.approxPolyDP(hull,poly,eps*cv.arcLength(hull,true),true);
+       if(poly.rows!==4||!cv.isContourConvex(poly))continue;
+       let p=Array.from({length:4},(_,j)=>[poly.data32S[j*2],poly.data32S[j*2+1]]);
+       if(cv.contourArea(poly,true)<0)p.reverse();
+       const ss=p.map(t=>t[0]+t[1]);p.push(...p.splice(0,ss.indexOf(Math.min(...ss))));
+       rate(p,A/Math.max(1,area(p)));break;
+      }
+     }finally{c.delete();hull.delete();poly.delete()}
+    }
+   }finally{contours.delete();hier.delete()}
+  }
+ }finally{mat.delete();gray.delete();mask.delete();K.delete()}
+ // Prefer complete boundaries to smaller rectangular fields inside a card.
+ const keep=[];for(const t of out.sort((a,b)=>b.score-a.score||b.A-a.A)){
+  if(keep.some(v=>overlap(t.b,v.b)>.18))continue;
+  keep.push(t);if(keep.length===16)break;
+ }
+ if(keep.length<2)return [];
+ const max=Math.max(...keep.map(t=>t.A)),reliable=keep.filter(t=>t.A>=max*.24);
+ if(reliable.length<2)return [];
+ return reliable.sort((a,b)=>Math.abs(a.b[1]-b.b[1])>H*.08?a.b[1]-b.b[1]:a.b[0]-b.b[0]).map(t=>{const p=t.p.map(([x,y])=>[x/W,y/H]);p.review=false;return p;});
+}
+// When two detected candidates overlap across a broad, almost blank gutter,
+// constrain only their inner edges. Do not independently re-crop the halves:
+// that can mistake a portrait or a stamp for the document border.
+function separateGutters(canvas,points){
+ if(points.length<2)return points;
+ const W=canvas.width,H=canvas.height,scale=Math.min(1,850/Math.max(W,H)),a=surface(W*scale,H*scale),g=a.getContext('2d');g.drawImage(canvas,0,0,a.width,a.height);
+ const data=g.getImageData(0,0,a.width,a.height).data,bounds=p=>[Math.min(...p.map(t=>t[0])),Math.min(...p.map(t=>t[1])),Math.max(...p.map(t=>t[0])),Math.max(...p.map(t=>t[1]))];
+ const lum=(x,y)=>{let i=(y*a.width+x)*4;return (data[i]+2*data[i+1]+data[i+2])/4};
+ const out=points.map(p=>Object.assign(p.map(t=>t.slice()),{review:p.review}));
+ for(let i=0;i<out.length;i++)for(let j=i+1;j<out.length;j++){
+  let [L,R]=[out[i],out[j]],l=bounds(L),r=bounds(R);
+  // For a horizontal pair, both candidates span the same vertical area.
+  if(l[0]>r[0]){[L,R]=[R,L];[l,r]=[r,l]}
+  const y0=Math.max(l[1],r[1]),y1=Math.min(l[3],r[3]);
+  if(y1-y0<.68*Math.min(l[3]-l[1],r[3]-r[1])||l[2]<r[0]||l[0]>=r[0]||l[2]>=r[2])continue;
+  const x0=Math.round((l[0]+l[2])/2*a.width),x1=Math.round((r[0]+r[2])/2*a.width);
+  let start=-1,lastBlank=-1,best=null;
+  for(let x=x0;x<x1;x++){
+   let n=0,bright=0,variation=0;
+   for(let y=Math.max(1,Math.round((y0+.09*(y1-y0))*a.height));y<Math.min(a.height-1,Math.round((y1-.09*(y1-y0))*a.height));y++){
+    const v=lum(x,y);bright+=v>215;variation+=Math.abs(v-lum(x,y-1));n++;
+   }
+   const blank=n&&bright/n>.90&&variation/n<2.8;
+   if(blank){if(start<0)start=x;lastBlank=x}
+   // Bridge tiny faint fold/scan marks inside a light gutter.
+   if(start>=0&&(x-lastBlank>Math.max(3,Math.round(a.width*.009))||x===x1-1)){const end=lastBlank+1;if(!best||end-start>best[1]-best[0])best=[start,end];start=-1;lastBlank=-1}
+  }
+  if(!best||(best[1]-best[0])/a.width<.028)continue;
+  const width=best[1]-best[0],left=(best[0]+width*.25)/a.width,right=(best[1]-width*.25)/a.width;
+  if(left<l[0]+(l[2]-l[0])*.68||right>r[2]-(r[2]-r[0])*.68)continue;
+  const lp=L.map(([x,y])=>[Math.min(x,left),y]),rp=R.map(([x,y])=>[Math.max(x,right),y]);
+  // Preserve the original outer edge and reject implausibly narrow results.
+  const ratio=p=>{const ls=lengths(p.map(([x,y])=>[x*W,y*H]));return (ls[0]+ls[2])/(ls[1]+ls[3])};
+  if(ratio(lp)<1.18||ratio(rp)<1.18)continue;
+  L.splice(0,4,...lp);R.splice(0,4,...rp);L.review=R.review=true;
+ }
+ return out;
+}
+function findCards(canvas){
+ const multi=multiCardContours(canvas);
+ if(multi.length>1)return separateGutters(canvas,multi);
+ const desk=onTable(canvas);if(desk?.length>1)return separateGutters(canvas,desk.map(p=>tuneBorders(canvas,p)));
+ const light=lightSurface(canvas);if(light?.length>1)return separateGutters(canvas,light.map(p=>tuneBorders(canvas,p)));
+ return separateGutters(canvas,findCardsLegacy(canvas,{desk,light}));
+}
 function lengths(p){return p.map(([x,y],i)=>Math.hypot(x-p[(i+1)%4][0],y-p[(i+1)%4][1]))}
 function warp(a,points,rot=0,enhance=false){
  let p=points.map(([x,y])=>[x*(a.width-1),y*(a.height-1)]),[l,t,r,b]=lengths(p),w=Math.max(l,r),h=Math.max(t,b);
@@ -180,12 +298,9 @@ async function api(path,d){
  let ps=d.auto?findCards(c):[];return (ps.length?ps:[frame]).map(p=>({p,img:warp(c,p),review:!ps.length||!!p.review||Math.min(...lengths(p.map(([x,y])=>[x*c.width,y*c.height])))<180}))
 }
 function fileOutput(fmt,d){
- let n=d.duplex?8:4,pages=[];
- for(let i=0;i<d.rows.length;i+=n)for(let side of d.duplex?[0,1]:[0]){
- let items=[];d.rows.slice(i,i+n).forEach((row,j)=>{for(let f of d.duplex?[side]:[0,1]){
- if(!row[f])continue;let pos=d.duplex?(j^1^side):2*j+1-f,w=row[2],h=row[3];
- items.push({img:row[f],x:57+96*(pos%2)-w/2+side*d.dx,y:46+68*Math.floor(pos/2)-h/2+side*d.dy,w,h})}});pages.push(items)}
- if(fmt==='pdf'){let pdf=new jspdf.jsPDF({unit:'mm',format:'a4'});pages.forEach((items,i)=>{if(i)pdf.addPage();for(let t of items)pdf.addImage(t.img,'JPEG',t.x,t.y,t.w,t.h)});return pdf.output('blob')}
+ let pages=DocumentLayout.plan(d.rows,d).map(p=>p.items);
+ if(!pages.length)throw Error('لا توجد مستمسكات للطباعة');
+ if(fmt==='pdf'){let pdf=new jspdf.jsPDF({unit:'mm',format:'a4'});pages.forEach((items,i)=>{if(i)pdf.addPage();for(let t of items)pdf.addImage(t.img,'JPEG',t.x,t.y,t.w,t.h,undefined,'FAST')});return pdf.output('blob')}
  let {Document,Paragraph,ImageRun,Packer}=docx;
  return Packer.toBlob(new Document({sections:[{properties:{page:{size:{width:11906,height:16838},margin:{top:0,right:0,left:0,bottom:0}}},children:pages.map((items,i)=>new Paragraph({pageBreakBefore:i>0,children:items.map(t=>new ImageRun({type:'jpg',data:Uint8Array.from(atob(t.img.split(',')[1]),c=>c.charCodeAt(0)),transformation:{width:t.w*96/25.4,height:t.h*96/25.4},floating:{horizontalPosition:{relative:'page',offset:Math.round(t.x*36000)},verticalPosition:{relative:'page',offset:Math.round(t.y*36000)},allowOverlap:true}}))}))}]}))
 }
@@ -264,11 +379,19 @@ function organize(cards){
  used.add(b);used.add(a)
  }else if(a.side==='back')add(null,a);else add(a)
  }
+ // If opposite sides of the same type are uniquely identifiable within
+ // one photograph, propose that pair without guessing between different people.
+ for(const r of [...rows]){
+  const a=r.c[0];if(!rows.includes(r)||!a||r.c[1]||a.side!=='front'||!a.src||a.kind==='other')continue;
+  const fronts=rows.filter(v=>v.c[0]?.src===a.src&&v.c[0]?.kind===a.kind&&v.c[0]?.side==='front'&&!v.c[1]);
+  const backs=rows.filter(v=>v.c[1]?.src===a.src&&v.c[1]?.kind===a.kind&&v.c[1]?.side==='back'&&!v.c[0]&&!pairProblem(a,v.c[1]));
+  if(fronts.length===1&&backs.length===1){r.c[1]=backs[0].c[1];r.provisional=!shared(a,r.c[1]);r.suggest=!r.provisional;rows.splice(rows.indexOf(backs[0]),1)}
+ }
  // A single unmatched front and back of the same non-national type can be grouped,
  // but no identity claim is made. Multiple candidates stay separate.
  for(let kind of ['home','military','driver','voter','student','work','civil','food']){
  let fronts=rows.filter(r=>r.c[0]?.kind===kind&&r.c[0].side==='front'&&!r.c[1]),backs=rows.filter(r=>r.c[1]?.kind===kind&&r.c[1].side==='back'&&!r.c[0]);
- if(fronts.length===1&&backs.length===1){fronts[0].c[1]=backs[0].c[1];fronts[0].provisional=true;rows.splice(rows.indexOf(backs[0]),1);}
+ if(fronts.length===1&&backs.length===1&&!pairProblem(fronts[0].c[0],backs[0].c[1])){fronts[0].c[1]=backs[0].c[1];fronts[0].provisional=true;rows.splice(rows.indexOf(backs[0]),1);}
  }
 }
 async function fieldRead(c,r,lane=defaultOCR){
@@ -437,7 +560,7 @@ function lightSurface(canvas){
  let t=p.map(([x,y])=>[x/w,y/h]);t.review=true;candidates.push(t)
  }finally{c.delete();hull.delete();poly.delete()}}
  }finally{mat.delete();K.delete();C.delete();contours.delete();hier.delete()}
- return candidates.length===1?candidates:null
+ return candidates.length?candidates:null
 }
 function tuneBorders(a,pts){
  let W=a.width,H=a.height;if(Math.min(W,H)<320)return pts;
@@ -509,6 +632,7 @@ function pairProblem(a,b){
  if(a.kind&&b.kind&&a.kind!==b.kind)return 'نوعا المستمسك مختلفان';
  if(a.side&&a.side===b.side)return a.side==='front'?'الصورتان وجهان':'الصورتان ظهران';
  if(a.side==='back'||b.side==='front')return 'راجع اتجاه الوجه والظهر';
+ if((a.rot||0)%2!==(b.rot||0)%2)return 'اتجاه الوجه والظهر مختلف، راجع الدوران';
  if(a.kind==='id'&&a.ids?.some(id=>id.length===12)&&(b.ids?.length||b.runs?.some(t=>t.length>=24))&&!shared(a,b))return 'لم يتطابق رقم الوجه مع الظهر';
  return ''
 }
