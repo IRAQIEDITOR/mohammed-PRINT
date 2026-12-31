@@ -12,3 +12,5 @@
   Cache-Control: no-cache
 /batch.js
   Cache-Control: no-cache
+/documents.js
+  Cache-Control: no-cache
