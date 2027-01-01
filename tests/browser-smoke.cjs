@@ -88,6 +88,12 @@ const result=await p.evaluate(async()=>{
  await p.locator('#modeOne').click();await p.locator('#printBtn').click();await p.waitForFunction(()=>window.printInvoked===2);
  await p.pdf({path:output+'/native-one.pdf',preferCSSPageSize:true,printBackground:true});
  await save('one.pdf',()=>p.getByRole('button',{name:'نزّل PDF',exact:true}).click());
+ await p.locator('#modeEach').click();
+ assert.equal(await p.locator('#sheets .paper').count(),3);
+ assert.equal(await p.locator('#sheets .paper img').count(),6);
+ await save('each.pdf',()=>p.getByRole('button',{name:'نزّل PDF',exact:true}).click());
+ await save('each.docx',()=>p.getByRole('button',{name:'نزّل Word',exact:true}).click());
+ await p.locator('#modeOne').click();
  // Check keyboard-accessible thumbnail, crop, rotation and reset without data loss.
  await p.locator('#sheets .paper').first().click();assert.equal(await p.locator('#previewDialog').evaluate(e=>e.open),true);await p.locator('#previewDialog button').click();
  const first=p.locator('.slot[data-row="0"][data-face="0"]');
@@ -103,6 +109,12 @@ const result=await p.evaluate(async()=>{
   function stats(){const px=g.getImageData(0,0,400,250).data;let n=px.length/4,sum=0,sq=0,sat=0;for(let i=0;i<px.length;i+=4){const v=(px[i]+2*px[i+1]+px[i+2])/4;sum+=v;sq+=v*v;if(v>=250)sat++}return {std:Math.sqrt(sq/n-(sum/n)**2),sat:sat/n}}
   const before=stats();clarify(c);return {before,after:stats()}
  });console.log('CLARITY',quality);assert.ok(quality.after.std>quality.before.std*1.2);assert.ok(quality.after.sat<.02);
+ const method1=await p.evaluate(()=>rows.filter(r=>r.c[0])[0].c[0].img);
+ await p.locator('#printEnh2').click();await p.waitForFunction(()=>!busy);
+ assert.equal(await p.evaluate(()=>rows.flatMap(r=>r.c).filter(Boolean).every(c=>c.enhance&&c.enhanceMode===2&&c.base!==c.img)),true);
+ assert.notEqual(await p.evaluate(()=>rows.filter(r=>r.c[0])[0].c[0].img),method1);
+ await p.locator('#printEnh1').click();await p.waitForFunction(()=>!busy);
+ assert.equal(await p.evaluate(()=>rows.filter(r=>r.c[0])[0].c[0].img),method1);
  await p.locator('#enhanceAll').uncheck();await p.waitForFunction(()=>!busy);
  assert.equal(await p.evaluate(()=>rows.flatMap(r=>r.c).filter(Boolean).every(c=>!c.enhance&&c.img===c.base)&&!$('sharpen').checked),true);
  // Reproduce the 11-row duplex example: 10 first sheet, 1 second, 4 missing faces.

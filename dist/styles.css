@@ -93,3 +93,10 @@ button.paper{display:block;width:146px!important;min-height:0;background:transpa
 .missing-warning strong,.missing-warning small{display:block}.missing-warning small{font-size:12px;margin-top:3px}
 .missing-actions{display:flex;gap:6px;flex-wrap:wrap}.missing-actions button{font-size:12px;min-height:34px}
 @media print{.missing-print-slot,.missing-warning{display:none!important}}
+
+/* Enhancement choices and third print mode fit both desktop and narrow screens. */
+.enhancement-choice{display:inline-flex;flex-wrap:wrap;gap:3px;align-items:center}
+.enhancement-choice button{min-height:30px;padding:4px 8px;font-size:12px;border-radius:7px}
+.enhancement-choice button[aria-pressed=true]{background:#3c574f;border-color:#618e7f;color:#e2fcf4}
+.mode-group{flex-wrap:wrap}
+@media(max-width:600px){.enhancement-choice button,.mode-group button{font-size:11px;padding:4px 6px}.mode-group{max-width:100%}}
