@@ -6,7 +6,7 @@
 <section id="upload" class="box">
 <div id="drop" class="drop"><div class="upload-icon"><svg width="42" height="40" viewBox="0 0 52 48" fill="none" stroke="#116f60" stroke-width="2.4" stroke-linecap="round"><rect x="3" y="12" rx="5" width="46" height="32"/><circle cx="26" cy="27" r="10"/><path d="M14 12l4-7h16l4 7"/></svg></div><h2 id="uploadTitle">أضف صور المستمسكات</h2><p>ارفع الوجه والظهر بأي ترتيب، أو اسحب الصور هنا</p>
 <div class="upload-actions"><button class="primary" id="chooseBtn" onclick="choose()">＋ اختيار الصور</button><button onclick="$('camera').click()">تصوير بالكاميرا</button><button id="demo" onclick="demo()">جرّب مثال</button></div><small>للأفضل، اجعل الحواف الأربع واضحة في الصورة.</small></div>
-<nav class="opt"><label><input type="checkbox" id="auto" checked> قص تلقائي</label><label><input type="checkbox" id="read" checked> ربط الوجه بالظهر</label><label><input id="sharpen" type="checkbox" checked onchange="setEnhancement(this.checked)"> تحسين المستمسكات</label><span id="engineNote">المكتبات تُحمَّل أول مرة</span></nav>
+<nav class="opt"><label><input type="checkbox" id="auto" checked> قص تلقائي</label><label><input type="checkbox" id="read" checked> ربط الوجه بالظهر</label><label><input id="sharpen" type="checkbox" checked onchange="setEnhancement(this.checked)"> تحسين المستمسكات</label><div class="enhancement-choice" role="group" aria-label="طريقة التوضيح"><button id="uploadEnh1" type="button" onclick="chooseEnhancement(1)" aria-pressed="true">توضيح 1</button><button id="uploadEnh2" type="button" onclick="chooseEnhancement(2)" aria-pressed="false">توضيح 2</button></div><span id="engineNote">المكتبات تُحمَّل أول مرة</span></nav>
 <div id="meter" class="progress-panel" role="progressbar" aria-label="تقدم معالجة المستمسكات" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><div class="progress-head"><span id="progressStage">جاري تجهيز المحرك</span><span id="progressPercent">0%</span></div><div class="meter-track"><div class="meter-fill" id="meterFill"></div></div><span id="progressDetail" role="status">قد يستغرق تحميل المكتبات أول مرة بعض الوقت.</span></div>
 <div id="status" role="status"></div><button id="restoreDup" hidden onclick="restoreDuplicates()">استرجاع الصور المتكررة</button>
 </section>
@@ -22,9 +22,9 @@
 <details><summary>معايرة الظهر بالملم</summary><label>يمين <input id="dx" type="number" value="0" min="-5" max="5" oninput="preview()"></label> <label>أسفل <input id="dy" type="number" value="0" min="-5" max="5" oninput="preview()"></label></details>
 <div id="missingWarning" class="missing-warning" role="status" hidden><div><strong>بعض المستمسكات ناقصها وجه أو ظهر.</strong><small id="missingCount"></small></div><div class="missing-actions"><button id="addMissing" onclick="focusMissing()">أضف الصور الناقصة</button><button id="printAnyway" class="primary" onclick="continueMissing()">اطبع على أي حال</button></div></div>
 <div class="print toolbar" aria-label="خيارات الطباعة">
-<div class="mode-group" role="group" aria-label="نمط الطباعة"><button id="modeOne" onclick="setMode('one')" aria-pressed="true">وجه واحد</button><button id="modeTwo" onclick="setMode('two')" aria-pressed="false">على الوجهين</button></div>
+<div class="mode-group" role="group" aria-label="نمط الطباعة"><button id="modeOne" onclick="setMode('one')" aria-pressed="true">وجه واحد</button><button id="modeTwo" onclick="setMode('two')" aria-pressed="false">على الوجهين</button><button id="modeEach" onclick="setMode('each')" aria-pressed="false">كل مستمسك بصفحة</button></div>
 <input type="hidden" id="mode" value="one">
-<label class="enhance-toggle"><input type="checkbox" id="enhanceAll" checked onchange="setEnhancement(this.checked)"> تحسين المستمسكات</label>
+<label class="enhance-toggle"><input type="checkbox" id="enhanceAll" checked onchange="setEnhancement(this.checked)"> تحسين المستمسكات</label><div class="enhancement-choice" role="group" aria-label="طريقة التوضيح"><button id="printEnh1" type="button" onclick="chooseEnhancement(1)" aria-pressed="true">توضيح 1</button><button id="printEnh2" type="button" onclick="chooseEnhancement(2)" aria-pressed="false">توضيح 2</button></div>
 <button class="startover" onclick="resetAll()">ابدأ من جديد</button>
 <div class="exports"><button id="printBtn" class="primary" onclick="saveFile('pdf',true)">اطبع <span aria-hidden="true">⎙</span></button><button onclick="saveFile('docx')">نزّل Word</button><button onclick="saveFile('pdf')">نزّل PDF</button></div>
 </div></section>
@@ -41,9 +41,10 @@
 <input hidden type="file" multiple accept="image/jpeg,image/png,image/webp,image/bmp" id="files">
 <dialog id="editor"><nav><h3>ضبط زوايا البطاقة</h3><button class="left" onclick="$('editor').close()">إغلاق</button></nav><p>اسحب النقاط إلى حواف المستمسك. الدوران يُطبَّق بعد القص.</p><canvas id="cv"></canvas><nav><button onclick="full()">كامل الصورة</button><button onclick="turn()">تدوير <span id="degree"></span></button><label><input type="checkbox" id="enh"> توضيح الصورة</label><button class="primary left" onclick="applyEdit()">تطبيق</button></nav></dialog>
 <div id="toast" hidden></div>
-<script async src="opencv.js"></script><script src="documents.js"></script><script src="local.js"></script><script src="batch.js"></script><script defer src="tesseract.min.js"></script><script defer src="docx.js"></script><script defer src="jspdf.umd.min.js"></script><script>
+<script async src="opencv.js"></script><script src="documents.js"></script><script src="edges.js"></script><script src="local.js"></script><script src="batch.js"></script><script defer src="tesseract.min.js"></script><script defer src="docx.js"></script><script defer src="jspdf.umd.min.js"></script><script>
 const $=id=>document.getElementById(id),sizes={id:[85.6,54,'البطاقة الوطنية'],home:[91,60,'بطاقة السكن'],military:[85.6,54,'هوية عسكرية'],driver:[85.6,54,'إجازة سوق'],voter:[85.6,54,'بطاقة الناخب'],student:[85.6,54,'هوية طالب'],work:[85.6,54,'هوية وظيفية'],civil:[85.6,54,'هوية أحوال / جنسية'],other:[85.6,54,'نوع غير محدد'],food:[43,60,'تموينية (قياس يدوي)'],custom:[90,60,'قياس مخصص']};
 let rows=[],page=0,target=null,moving=null,busy=false,timer,epoch=0,progressValue=0,duplicateStash=[],nativeDrag=null,missingNext=null;
+let enhancementMode=1;
 const CARD_DRAG="application/x-mohammed-card";
 const exportURLs=new Set();
 function progress(p,stage,detail){progressValue=Math.max(progressValue,Math.min(100,p));$('meterFill').style.transform='scaleX('+progressValue/100+')';$('meter').setAttribute('aria-valuenow',Math.round(progressValue));$('progressPercent').textContent=Math.round(progressValue)+'%';$('progressStage').textContent=stage;$('progressDetail').textContent=detail;}
@@ -106,7 +107,7 @@ const result=await runLocalBatch(files,async(f)=>{
  let found=await api('scan',{src,auto});
  for(let c of found)Object.assign(c,{src,rot:0,enhance:false,ids:[]});
  return found;
-},{read,sharpen,onProgress:({scanned,detected,processed,total,lanes})=>{
+},{read,sharpen,enhancement:enhancementMode,onProgress:({scanned,detected,processed,total,lanes})=>{
  const done=3+24*scanned/Math.max(1,total)+68*processed/Math.max(1,total,detected);
  progress(Math.min(95,done),scanned<total?'قص وتحليل المستمسكات':'تحليل وتوضيح الصور','تم قص '+scanned+' من '+total+' • معالجة '+processed+' من '+detected+' • '+lanes+' مسار');
 }});
@@ -153,10 +154,10 @@ function inspect(i,j){
 }
 async function compareView(){
  let [i,j]=selected,c=rows[i].c[j],generation=epoch;$('compare').disabled=true;
- try{await enhanced(c,!c.enhance);if(generation!==epoch)return;$('enlarged').src=c.img;$('compare').textContent=c.enhance?'عرض الأصل':'توضيح الصورة';render()}finally{$('compare').disabled=false}
+ try{await enhanced(c,!c.enhance,c.enhanceMode||enhancementMode);if(generation!==epoch)return;$('enlarged').src=c.img;$('compare').textContent=c.enhance?'عرض الأصل':'توضيح الصورة';render()}finally{$('compare').disabled=false}
 }
 function action(fn){$('actions').close();$('enlarged').removeAttribute('src');fn(...selected)}
-async function rotateOne(i,j,step=1){if(busy)return;let c=rows[i]?.c[j];if(!c)return;setBusy(true);try{let rot=(c.rot+step+4)%4;let {img}=await api('crop',{src:c.src,p:c.p,rot,enhance:false});Object.assign(c,{img,rot,base:img});await enhanced(c,c.enhance);render()}catch{tell('تعذر تدوير المستمسك')}finally{setBusy(false)}}
+async function rotateOne(i,j,step=1){if(busy)return;let c=rows[i]?.c[j];if(!c)return;setBusy(true);try{let rot=(c.rot+step+4)%4;let {img}=await api('crop',{src:c.src,p:c.p,rot,enhance:false});Object.assign(c,{img,rot,base:img});await enhanced(c,c.enhance,c.enhanceMode||enhancementMode);render()}catch{tell('تعذر تدوير المستمسك')}finally{setBusy(false)}}
 function clearSlot(i,j){
  if(busy||!rows[i]?.c[j])return;
  const row=rows[i];row.c[j]=null;moving=null;nativeDrag=null;
@@ -180,11 +181,13 @@ function restoreDuplicates(){if(busy)return;const cards=duplicateStash.splice(0)
 function syncEnhancement(){
  const cards=rows.flatMap(r=>r.c).filter(Boolean),all=cards.length?cards.every(c=>c.enhance):$('sharpen').checked,some=cards.some(c=>c.enhance);
  $('enhanceAll').checked=all;$('enhanceAll').indeterminate=cards.length>0&&some&&!all;
+ for(const prefix of ['uploadEnh','printEnh'])for(const m of [1,2])$(prefix+m).setAttribute('aria-pressed',String(enhancementMode===m));
 }
+async function chooseEnhancement(method){if(busy)return;enhancementMode=method;await setEnhancement(true)}
 async function setEnhancement(on){
  if(busy)return;
  $('sharpen').checked=on;$('enhanceAll').checked=on;$('enhanceAll').indeterminate=false;setBusy(true);
- try{for(const c of rows.flatMap(r=>r.c).filter(Boolean)){if(c.enhance!==on)await enhanced(c,on)}}catch{tell('تعذر تحسين بعض الصور')}finally{render();setBusy(false)}
+ try{for(const c of rows.flatMap(r=>r.c).filter(Boolean)){if(c.enhance!==on||on&&c.enhanceMode!==enhancementMode)await enhanced(c,on,enhancementMode)}}catch{tell('تعذر تحسين بعض الصور')}finally{render();setBusy(false)}
 }
 function combine(i,k){
  if(k==='')return;
@@ -208,9 +211,9 @@ function render(){
 </div></div>`
  }).join('');syncEnhancement();preview()
 }
-function options(){const clamp=id=>Math.max(-5,Math.min(5,+$(id).value||0));return {duplex:$('mode').value==='two',dx:clamp('dx'),dy:clamp('dy')}}
+function options(){const clamp=id=>Math.max(-5,Math.min(5,+$(id).value||0));return {duplex:$('mode').value==='two',perDocument:$('mode').value==='each',dx:clamp('dx'),dy:clamp('dy')}}
 function printRows(){return rows.filter(r=>r.c.some(Boolean)).map(r=>[r.c[0]?.img||null,r.c[1]?.img||null,r.w,r.h,!!(r.c[0]?.rot%2),!!(r.c[1]?.rot%2)])}
-function setMode(mode){$('mode').value=mode;$('modeOne').setAttribute('aria-pressed',mode==='one');$('modeTwo').setAttribute('aria-pressed',mode==='two');preview()}
+function setMode(mode){$('mode').value=mode;$('modeOne').setAttribute('aria-pressed',mode==='one');$('modeTwo').setAttribute('aria-pressed',mode==='two');$('modeEach').setAttribute('aria-pressed',mode==='each');preview()}
 function makeSheet(p,showMissing=true){
  const el=document.createElement('div');el.className='sheet';
  for(const t of p.items){const im=new Image();im.alt='';im.src=t.img;im.style.cssText='width:'+t.w/2.1+'%;height:'+t.h/2.97+'%;left:'+t.x/2.1+'%;top:'+t.y/2.97+'%';el.append(im)}
@@ -237,7 +240,7 @@ function preview(){
   const label=document.createElement('span');label.textContent=pageLabel(p);wrap.append(makeSheet(p),label);
   wrap.onclick=()=>{$('largePreview').replaceChildren(makeSheet(p));$('previewTitle').textContent=pageLabel(p);$('previewDialog').showModal()};holder.append(wrap);
  }
- $('hint').textContent=pages.length?(options().duplex?'اطبع على الوجهين مع القلب على الحافة الطويلة؛ الوجه والظهر متطابقان في الموضع.':'الوجه يمين والظهر يسار في الورقة نفسها. اختر الحجم الفعلي عند الطباعة.'):'أضف مستمسكاً لتظهر معاينة الطباعة.';
+ $('hint').textContent=pages.length?(options().perDocument?'كل مستمسك في ورقة A4 مستقلة، والوجه والظهر في الورقة نفسها.':options().duplex?'اطبع على الوجهين مع القلب على الحافة الطويلة؛ الوجه والظهر متطابقان في الموضع.':'الوجه يمين والظهر يسار في الورقة نفسها. اختر الحجم الفعلي عند الطباعة.'):'أضف مستمسكاً لتظهر معاينة الطباعة.';
  $('summary').textContent=pages.length?pages.length+' صفحة • '+rows.flatMap(r=>r.c).filter(Boolean).length+' صورة':'لا توجد صفحات للطباعة';
  $('printBtn').disabled=!pages.length;updateMissing();
 }
@@ -273,6 +276,6 @@ function point(e){let b=canvas.getBoundingClientRect();return [(e.clientX-b.left
 canvas.onpointerdown=e=>{let [x,y]=point(e),ds=pts.map(([a,b])=>Math.hypot(a-x,b-y));drag=ds.indexOf(Math.min(...ds));canvas.setPointerCapture(e.pointerId)}
 canvas.onpointermove=e=>{if(drag>=0){pts[drag]=point(e);draw()}}
 canvas.onpointerup=canvas.onpointercancel=()=>drag=-1;
-async function applyEdit(){if(busy)return;setBusy(true);try{let card=editing,generation=epoch,args={src:card.src,p:pts,rot,enhance:$('enh').checked},res=await api('crop',{...args,enhance:false});if(generation!==epoch)return;Object.assign(card,args,res,{base:res.img,review:false,ids:[],runs:[]});await enhanced(card,args.enhance);if(generation!==epoch)return;let row=rows.find(r=>r.c.includes(card));if(row)row.suggest=false;$('editor').close();render()}catch{alert('تحقق من ترتيب الزوايا الأربع دون تقاطع.')}finally{setBusy(false)}}
+async function applyEdit(){if(busy)return;setBusy(true);try{let card=editing,generation=epoch,args={src:card.src,p:pts,rot,enhance:$('enh').checked},res=await api('crop',{...args,enhance:false});if(generation!==epoch)return;Object.assign(card,args,res,{base:res.img,review:false,ids:[],runs:[]});await enhanced(card,args.enhance,card.enhanceMode||enhancementMode);if(generation!==epoch)return;let row=rows.find(r=>r.c.includes(card));if(row)row.suggest=false;$('editor').close();render()}catch{alert('تحقق من ترتيب الزوايا الأربع دون تقاطع.')}finally{setBusy(false)}}
 render()
 </script></body></html>

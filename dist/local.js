@@ -7,6 +7,10 @@ function findCardsLegacy(canvas,prepared={}){
  const patterned=patternedSurface(canvas);if(patterned)return patterned;
  const onDesk="desk" in prepared?prepared.desk:onTable(canvas);if(onDesk)return onDesk.map(p=>tuneBorders(canvas,p));
  const light="light" in prepared?prepared.light:lightSurface(canvas);if(light)return light.map(p=>tuneBorders(canvas,p));
+ const rescued=typeof rescueEdges==="function"?rescueEdges(canvas):null;
+ // A weak landscape proposal can be a paper holding multiple cards; preserve
+ // the original multi-card fallback before accepting it as a single card.
+ if(rescued&&(!rescued[0].review||canvas.width<canvas.height))return rescued;
  const k=Math.min(1350/Math.max(canvas.width,canvas.height),Math.max(1,650/Math.max(canvas.width,canvas.height))),a=surface(canvas.width*k,canvas.height*k);a.getContext('2d').drawImage(canvas,0,0,a.width,a.height);
  const mat=cv.imread(a),g=new cv.Mat(),m=new cv.Mat(),kernel=cv.Mat.ones(5,5,cv.CV_8U),out=[],W=a.width,H=a.height;
  try{
@@ -137,6 +141,7 @@ function findCardsLegacy(canvas,prepared={}){
  }finally{[mat,g,m,kernel].forEach(t=>t.delete())}
  if(out.some(t=>t.area>.1))for(let t of out)if(t.area<.065)t.score-=1.25;let keep=[];for(let e of out.sort((a,b)=>b.score-a.score)){if(keep.length&&(e.score<1.55||e.area<keep[0].area*.2))continue;
  if(!keep.some(t=>Math.max(0,Math.min(t.r,e.r)-Math.max(t.x,e.x))*Math.max(0,Math.min(t.b,e.b)-Math.max(t.y,e.y))>.38*Math.min((e.r-e.x)*(e.b-e.y),(t.r-t.x)*(t.b-t.y))))keep.push(e)}
+ if(rescued&&keep.length<2)return rescued;
  return keep.sort((a,b)=>a.my-b.my+.12*(a.mx-b.mx)).slice(0,16).map(e=>{if(!e.fitted)e.p=refine(a,e.p,keep.length>1);e.p.review=e.score<1.85;return keep.length===1?tuneBorders(canvas,e.p):e.p})
 }
 // Search independently for several complete card borders before the legacy
@@ -626,9 +631,39 @@ function clarify(canvas){
  }
  ctx.putImageData(im,0,0);return canvas
 }
-async function enhanced(c,on){
+function clarifyClassic(canvas){
+ const W=canvas.width,H=canvas.height,ctx=canvas.getContext('2d'),im=ctx.getImageData(0,0,W,H),d=im.data,S=W+1,I=new Uint32Array(S*(H+1));
+ // Estimate illumination from locally bright paper; normalize without changing content.
+ let hist=new Uint32Array(256),gw=8,gh=5,tiles=[],ch=[],br=[];
+ for(let ty=0;ty<gh;ty++)for(let tx=0;tx<gw;tx++){
+ let l=Math.floor(tx*W/gw),r=Math.floor((tx+1)*W/gw),t=Math.floor(ty*H/gh),b=Math.floor((ty+1)*H/gh),h=new Uint32Array(256),n=0;
+ for(let y=t;y<b;y+=2)for(let x=l;x<r;x+=2){let k=4*(y*W+x),Y=(d[k]+2*d[k+1]+d[k+2])>>2;h[Y]++;n++;}
+ let m=255,c=0;while(m>0&&(c+=h[m])<n*.20)m--;tiles.push(m);}
+ for(let y=0;y<H;y+=5)for(let x=0;x<W;x+=5){let k=4*(y*W+x),Y=(d[k]+2*d[k+1]+d[k+2])/4;if(Y>170&&Math.max(d[k],d[k+1],d[k+2])-Math.min(d[k],d[k+1],d[k+2])<85){ch.push(d[k+2]-d[k]);br.push(d[k+1]-d[k]);}}
+ ch.sort((a,b)=>a-b);br.sort((a,b)=>a-b);let cast=ch.length?Math.max(0,Math.min(34,ch[ch.length>>1]-13)):0,green=br.length?Math.max(0,Math.min(17,br[br.length>>1]-5)):0;
+ let median=tiles.slice().sort((a,b)=>a-b)[20];
+ if(median>90){for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+ let X=Math.max(0,Math.min(gw-1,x*gw/W-.5)),Y=Math.max(0,Math.min(gh-1,y*gh/H-.5)),i=Math.floor(X),j=Math.floor(Y),fx=X-i,fy=Y-j;
+ let a=tiles[j*gw+i],b=tiles[j*gw+Math.min(gw-1,i+1)],c=tiles[Math.min(gh-1,j+1)*gw+i],e=tiles[Math.min(gh-1,j+1)*gw+Math.min(gw-1,i+1)];
+ let paper=Math.max(100,(a*(1-fx)+b*fx)*(1-fy)+(c*(1-fx)+e*fx)*fy),gain=Math.max(.96,Math.min(1.40,225/paper)),k=4*(y*W+x),Y0=(d[k]+2*d[k+1]+d[k+2])/4,weight=Math.min(1,Y0/145);
+ d[k]=d[k]*gain+cast*.53*weight;d[k+1]=d[k+1]*gain-green*.12*weight;d[k+2]=d[k+2]*gain-cast*.47*weight;}}
+ for(let y=0;y<H;y++){let row=0;for(let x=0;x<W;x++){
+ let n=(y*W+x)*4,v=(d[n]+d[n+1]*2+d[n+2])>>2;hist[v]++;row+=v;I[(y+1)*S+x+1]=row+I[y*S+x+1]}}
+ function mean(x,y,r){let l=Math.max(0,x-r),t=Math.max(0,y-r),u=Math.min(W,x+r+1),b=Math.min(H,y+r+1);return (I[b*S+u]-I[b*S+l]-I[t*S+u]+I[t*S+l])/((u-l)*(b-t))}
+ let white=255,total=0;while(white>0&&total<W*H*.06)total+=hist[white--];
+ let high=Math.max(0,Math.min(19,238-white)),r=Math.max(1,Math.round(W/530)),wide=Math.round(W*.065);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+ let i=(y*W+x)*4,Y=(d[i]+d[i+1]*2+d[i+2])/4,M=mean(x,y,wide),detail=Y-mean(x,y,r);
+ let light=Math.min(16,Math.max(0,white-28-M)*.32),contrast=(Y-M)*.18+Math.max(-12,Math.min(12,detail*.76));
+ let shift=(high+light)*Math.min(1,Y/170)+contrast;
+ for(let j=0;j<3;j++)d[i+j]+=shift}
+ ctx.putImageData(im,0,0);return canvas
+}
+// Method 1 is V8.1. Method 2 is the unchanged V7 enhancement.
+async function enhanced(c,on,method=c.enhanceMode||1){
  if(!c.base)c.base=c.img;
- c.img=on?clarify(await source(c.base)).toDataURL('image/jpeg',.97):c.base;c.enhance=on;
+ c.img=on?(method===2?clarifyClassic:clarify)(await source(c.base)).toDataURL('image/jpeg',.97):c.base;
+ c.enhance=on;c.enhanceMode=method;
 }
 function pairProblem(a,b){
  if(!a||!b)return '';

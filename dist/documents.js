@@ -1,9 +1,15 @@
 // V8: a single, physical A4 layout for preview, browser print, PDF and Word.
 const DocumentLayout=(()=>{
  const W=210,H=297,M=8,G=6;
- function plan(rows,{duplex=false,dx=0,dy=0}={}){
+ function plan(rows,{duplex=false,perDocument=false,dx=0,dy=0}={}){
   const clean=rows.filter(r=>r[0]||r[1]).map(r=>[r[0],r[1],Math.max(10,Math.min(91,Number(r[2])||85.6)),Math.max(10,Math.min(62,Number(r[3])||54)),!!r[4],!!r[5]]);
   const dims=(r,f)=>r[f+4]?[r[3],r[2]]:[r[2],r[3]];
+  // One A4 page per non-empty document row; missing faces aren't printed.
+  if(perDocument)return clean.map((r,i)=>{
+   const items=[],missing=[],rowH=Math.max(...[0,1].filter(f=>r[f]).map(f=>dims(r,f)[1]));
+   for(const f of [0,1]){const [w,h]=dims(r,r[f]?f:1-f),slot={x:f===0?W-M-w:M,y:M+(rowH-h)/2,w,h,face:f};if(r[f])items.push({img:r[f],...slot});else missing.push(slot)}
+   return {sheet:i+1,side:'one',items,missing};
+  });
   // Allocate the same physical slot on both sides, even when a face is absent.
   // Duplex fills the right column top-to-bottom, then the left column.
   const sheets=[];let current=[],col=[],total=0,column=0;

@@ -9,7 +9,7 @@ function recommendedLanes(count,read=true,device=globalThis.navigator||{}){
  return Math.min(capacity,cores>=12&&memory>=8?4:cores>=6&&(memory===0||memory>=4)?3:2);
 }
 const yieldLocal=()=>new Promise(resolve=>setTimeout(resolve,0));
-async function runLocalBatch(inputs,scan,{read=true,sharpen=true,lanes=recommendedLanes(inputs.length,read),onProgress=()=>{},keepPrimary=true}={}){
+async function runLocalBatch(inputs,scan,{read=true,sharpen=true,enhancement=1,lanes=recommendedLanes(inputs.length,read),onProgress=()=>{},keepPrimary=true}={}){
  const started=performance.now(),results=new Array(inputs.length),queue=[],waiters=[],retry=[];
  let done=false,scanned=0,detected=0,processed=0,failed=0,errors=0;
  lanes=Math.max(1,Math.min(lanes,Math.max(2,inputs.length),4));
@@ -22,7 +22,7 @@ async function runLocalBatch(inputs,scan,{read=true,sharpen=true,lanes=recommend
  const consume=async lane=>{
   for(;;){const card=await take();if(!card)break;
    const original={img:card.img,rot:card.rot,side:card.side,kind:card.kind,review:card.review,ids:card.ids,runs:card.runs};
-   try{await processCard(card,lane,read);if(sharpen)await enhanced(card,true);}
+   try{await processCard(card,lane,read);if(sharpen)await enhanced(card,true,enhancement);}
    catch(e){Object.assign(card,original,{base:undefined,enhance:false});retry.push(card);}
    finally{processed++;report();await yieldLocal();}
   }
@@ -42,7 +42,7 @@ async function runLocalBatch(inputs,scan,{read=true,sharpen=true,lanes=recommend
  // serially without dropping a scan or silently selecting a weaker algorithm.
  await Promise.all(laneList.filter(x=>x!==defaultOCR).map(closeOCR));
  if(retry.length){await closeOCR(laneList[0]);for(const card of retry){
-  try{await processCard(card,laneList[0],read);if(sharpen)await enhanced(card,true);}
+  try{await processCard(card,laneList[0],read);if(sharpen)await enhanced(card,true,enhancement);}
   catch(e){card.review=true;errors++;}report();await yieldLocal();
  }}
  if(!keepPrimary)await closeOCR(laneList[0]);

@@ -64,3 +64,10 @@ test('11 rows with four missing faces: no overlap, no placeholder prints, long-e
   assert.ok(b);assert.ok(a.y+a.h<=289.00001);
  }
 });
+test('each document gets one A4 page with both faces and no empty pages',()=>{
+ const p=plan([empty,...Array.from({length:10},(_,i)=>r('f'+i,'b'+i)),empty],{perDocument:true});
+ assert.equal(p.length,10);for(let i=0;i<10;i++){assert.equal(p[i].sheet,i+1);assert.equal(p[i].items[0].img,'f'+i);assert.equal(p[i].items[1].img,'b'+i);assert.equal(p[i].items[0].w,85.6);assert.equal(p[i].items[0].y,p[i].items[1].y)}
+ const q=plan([empty,r(null,'b'),empty,r('f',null),empty],{perDocument:true});
+ assert.equal(q.length,2);for(const p of q){assert.equal(p.items.length,1);assert.equal(p.missing.length,1)}
+ assert.equal(plan([empty],{perDocument:true}).length,0);
+});
