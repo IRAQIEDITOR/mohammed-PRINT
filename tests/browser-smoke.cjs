@@ -48,6 +48,26 @@ const result=await p.evaluate(async()=>{
  await p.locator('.slot[data-row="1"][data-face="0"] img').dragTo(p.locator('.slot[data-row="2"][data-face="0"]'));
 
  assert.equal(await p.evaluate(()=>!rows[1].c[0]&&!!rows[2].c[0]),true);
+ // Simulate browser drag data with a file alongside the internal marker.
+ // This is the path that previously routed a dragged card to file upload.
+ assert.equal(await p.evaluate(()=>{
+  const origin=rows[2].c[0],dest=rows[0].c[0],total=rows.flatMap(r=>r.c).filter(Boolean).length;
+  const from=document.querySelector('.slot[data-row="2"][data-face="0"] img'),to=document.querySelector('.slot[data-row="0"][data-face="0"]'),dt=new DataTransfer();
+  from.dispatchEvent(new DragEvent('dragstart',{bubbles:true,dataTransfer:dt}));
+  dt.items.add(new File(['synthetic'],'dragged-card.jpg',{type:'image/jpeg'}));
+  to.dispatchEvent(new DragEvent('drop',{bubbles:true,dataTransfer:dt}));
+  return !busy&&rows[0].c[0]===origin&&rows[2].c[0]===dest&&rows.flatMap(r=>r.c).filter(Boolean).length===total;
+ }),true);
+ // Move to its original position and confirm incomplete rows are highlighted.
+ await p.evaluate(()=>swap(2,0,0,0));
+ assert.equal(await p.locator('#missingWarning').isVisible(),true);
+ assert.equal(await p.locator('.missing-print-slot').count(),2);
+ await p.locator('#addMissing').click();assert.equal(await p.evaluate(()=>document.activeElement.classList.contains('missing')),true);
+ const before=await p.evaluate(()=>rows.flatMap(r=>r.c).filter(Boolean).length);
+ await p.locator('#printBtn').click();
+ assert.equal(await p.evaluate(()=>!!missingNext&&!$('warning').open),true);
+ assert.equal(await p.evaluate(()=>rows.flatMap(r=>r.c).filter(Boolean).length),before);
+
  await p.evaluate(()=>{swap(2,0,1,0);reorder(1,-1);copyRow(0)});
  assert.equal(await p.evaluate(()=>rows.filter(r=>r.c.some(Boolean)).length),3);
  assert.equal(await p.locator('#sheets .paper img').count(),6);
@@ -74,7 +94,46 @@ const result=await p.evaluate(async()=>{
  await first.hover();await first.getByRole('button',{name:'تدوير يميناً'}).click();await p.waitForFunction(()=>!busy);assert.equal(await p.evaluate(()=>rows[0].c[0].rot),1);
  await first.hover();await first.getByRole('button',{name:'تدوير يساراً'}).click();await p.waitForFunction(()=>!busy);assert.equal(await p.evaluate(()=>rows[0].c[0].rot),0);
  await first.hover();await first.getByRole('button',{name:'قص وتعديل الزوايا'}).click();await p.locator('#editor').waitFor({state:'visible'});await p.locator('#editor').getByRole('button',{name:'تطبيق'}).click();await p.waitForFunction(()=>!busy&&!$('editor').open);
- await p.locator('#enhanceAll').uncheck();await p.waitForFunction(()=>!busy);assert.equal(await p.evaluate(()=>rows.flatMap(r=>r.c).filter(Boolean).every(c=>!c.enhance)),true);
+ await p.locator('#enhanceAll').check();await p.waitForFunction(()=>!busy);
+ assert.equal(await p.evaluate(()=>rows.flatMap(r=>r.c).filter(Boolean).every(c=>c.enhance&&c.base!==c.img)&&$('sharpen').checked),true);
+ const quality=await p.evaluate(()=>{
+  const c=surface(400,250),g=c.getContext('2d');g.fillStyle='rgb(228,231,233)';g.fillRect(0,0,400,250);
+  g.fillStyle='rgb(175,181,186)';for(let i=0;i<6;i++)g.fillRect(30,30+i*25,340,10);
+  g.fillStyle='rgb(160,180,205)';g.fillRect(28,184,140,40);
+  function stats(){const px=g.getImageData(0,0,400,250).data;let n=px.length/4,sum=0,sq=0,sat=0;for(let i=0;i<px.length;i+=4){const v=(px[i]+2*px[i+1]+px[i+2])/4;sum+=v;sq+=v*v;if(v>=250)sat++}return {std:Math.sqrt(sq/n-(sum/n)**2),sat:sat/n}}
+  const before=stats();clarify(c);return {before,after:stats()}
+ });console.log('CLARITY',quality);assert.ok(quality.after.std>quality.before.std*1.2);assert.ok(quality.after.sat<.02);
+ await p.locator('#enhanceAll').uncheck();await p.waitForFunction(()=>!busy);
+ assert.equal(await p.evaluate(()=>rows.flatMap(r=>r.c).filter(Boolean).every(c=>!c.enhance&&c.img===c.base)&&!$('sharpen').checked),true);
+ // Reproduce the 11-row duplex example: 10 first sheet, 1 second, 4 missing faces.
+ await p.evaluate(()=>{
+  rows=[];for(let i=0;i<11;i++){
+   const f=i===8?null:testCard('#498c9c','front',String(i)),b=[3,4,6].includes(i)?null:testCard('#a86653','back',String(i));
+   add(f,b);setKind(i,i>=9?'home':'id');
+  }
+  add();setMode('two');scrollTo(0,0);
+ });
+ assert.equal(await p.locator('#sheets .paper').count(),4);
+ assert.equal(await p.locator('#sheets .missing-print-slot').count(),4);
+ assert.equal(await p.locator('#sheets .sheet img').count(),18);
+ // Delete the last actual face of a row and keep the manually added empty row.
+ assert.equal(await p.evaluate(()=>{
+  const manual=rows.at(-1),first=rows[0];const count=rows.length;
+  clearSlot(0,0);const partialKept=rows[0]===first&&rows.length===count;
+  clearSlot(0,1);const emptyDeleted=!rows.includes(first)&&rows.length===count-1;
+  const manualKept=rows.includes(manual)&&manual.c.every(c=>c===null);
+  rows.unshift({c:[testCard('#498c9c','front','0'),testCard('#a86653','back','0')],k:'id',w:85.6,h:54});render();
+  return partialKept&&emptyDeleted&&manualKept;
+ }),true);
+
+ await p.locator('#printBtn').click();assert.equal(await p.evaluate(()=>window.printInvoked),2);
+ await p.locator('#printAnyway').click();await p.waitForFunction(()=>window.printInvoked===3);
+ assert.equal(await p.locator('#printRoot .missing-print-slot').count(),0);
+ assert.equal(await p.locator('#printRoot img').count(),18);
+ await p.pdf({path:output+'/native-missing-duplex.pdf',preferCSSPageSize:true});
+ await p.getByRole('button',{name:'نزّل PDF',exact:true}).click();
+ assert.equal(await p.locator('#printAnyway').textContent(),'نزّل على أي حال');
+ await save('missing-duplex.pdf',()=>p.locator('#printAnyway').click());
  await p.setViewportSize({width:390,height:844});await p.screenshot({path:output+'/mobile-synthetic.png',fullPage:true});
  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  await p.locator('#resetBtn').click();await p.waitForFunction(()=>!busy);assert.equal(await p.evaluate(()=>rows.length+duplicateStash.length+$('printRoot').children.length),0);

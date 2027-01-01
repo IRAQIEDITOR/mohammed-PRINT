@@ -84,3 +84,12 @@ button.paper{display:block;width:146px!important;min-height:0;background:transpa
 .toolbar{position:fixed;inset-inline:0;bottom:12px;margin:0 auto;width:min(calc(100% - 32px),880px)}
 @media(max-width:650px){.has-review{padding-bottom:132px}.toolbar{bottom:5px;width:calc(100% - 20px)}}
 @media print{.has-review{padding-bottom:0!important}}
+
+/* Missing faces are a review hint only, never part of the print output. */
+.slot.missing-side .missing{border:1px dashed #b97771;background:#392e30}
+.missing-print-slot{position:absolute;display:block;border:1px dashed #cc8d83;border-radius:2px;pointer-events:none}
+.missing-warning[hidden]{display:none}
+.missing-warning{background:#40362a;border:1px solid #8d7143;color:#f3d59f;border-radius:10px;margin-top:12px;padding:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.missing-warning strong,.missing-warning small{display:block}.missing-warning small{font-size:12px;margin-top:3px}
+.missing-actions{display:flex;gap:6px;flex-wrap:wrap}.missing-actions button{font-size:12px;min-height:34px}
+@media print{.missing-print-slot,.missing-warning{display:none!important}}

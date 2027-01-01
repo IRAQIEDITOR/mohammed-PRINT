@@ -1,33 +1,46 @@
 // V8: a single, physical A4 layout for preview, browser print, PDF and Word.
 const DocumentLayout=(()=>{
- const W=210,H=297,M=8,G=5;
+ const W=210,H=297,M=8,G=6;
  function plan(rows,{duplex=false,dx=0,dy=0}={}){
   const clean=rows.filter(r=>r[0]||r[1]).map(r=>[r[0],r[1],Math.max(10,Math.min(91,Number(r[2])||85.6)),Math.max(10,Math.min(62,Number(r[3])||54)),!!r[4],!!r[5]]);
-  const height=r=>Math.max(...[0,1].filter(f=>r[f]).map(f=>r[f+4]?r[2]:r[3]));
-  const sheets=[];let current=[],y=M;
-  for(const r of clean){
-   const h=height(r);if(current.length&&y+h>H-M){sheets.push(current);current=[];y=M;}
-   current.push({row:r,y,h});y+=h+G;
+  const dims=(r,f)=>r[f+4]?[r[3],r[2]]:[r[2],r[3]];
+  // Allocate the same physical slot on both sides, even when a face is absent.
+  // Duplex fills the right column top-to-bottom, then the left column.
+  const sheets=[];let current=[],col=[],total=0,column=0;
+  const available=H-2*M,minGap=1,maxRows=5;
+  function flushColumn(){
+   const gap=col.length>1?Math.min(G,(available-total)/(col.length-1)):0;
+   let y=M;for(const {row,h} of col){current.push({row,y,h,column});y+=h+gap}
+   col=[];total=0;
+   if(duplex&&column===0)column=1;
+   else{sheets.push(current);current=[];column=0}
   }
+  for(const r of clean){
+   const h=Math.max(...[0,1].filter(f=>r[f]).map(f=>dims(r,f)[1]));
+   // Compact the gaps only as necessary to fit a fifth standard row.
+   // Never shrink physical sizes or overlap the next row.
+   if(col.length&&(col.length>=maxRows||total+h+col.length*minGap>available))flushColumn();
+   col.push({row:r,h});total+=h;
+  }
+  if(col.length)flushColumn();
   if(current.length)sheets.push(current);
   const pages=[],hasFront=clean.some(r=>r[0]),hasBack=clean.some(r=>r[1]);
   for(let i=0;i<sheets.length;i++){
    const make=(side,label)=>{
-    const items=[];
-    for(const {row:r,y,h:rowH} of sheets[i])for(const f of duplex?[side]:[0,1]){
-     if(!r[f])continue;const [w,h]=r[f+4]?[r[3],r[2]]:[r[2],r[3]];
-     // Front at right edge; back at the exact horizontally mirrored coordinate.
-     const x=f===0?W-M-w:M;
-     items.push({img:r[f],x:x+(duplex&&side?dx:0),y:y+(rowH-h)/2+(duplex&&side?dy:0),w,h,face:f});
+    const items=[],missing=[];
+    for(const {row:r,y,h:rowH,column} of sheets[i])for(const f of duplex?[side]:[0,1]){
+     const [w,h]=dims(r,r[f]?f:1-f),right=duplex?(column===0)!==Boolean(side):f===0;
+     const x=right?W-M-w:M;
+     const slot={x:x+(duplex&&side?dx:0),y:y+(rowH-h)/2+(duplex&&side?dy:0),w,h,face:f};
+     if(r[f])items.push({img:r[f],...slot});else missing.push(slot);
     }
-    return {sheet:i+1,side:label,items};
+    return {sheet:i+1,side:label,items,missing};
    };
    if(!duplex){pages.push(make(0,'one'));continue;}
    const front=make(0,'front'),back=make(1,'back');
    if(!hasFront||!hasBack){const only=hasFront?front:back;if(only.items.length)pages.push(only);continue;}
    pages.push(front);
-   // A blank reverse is necessary only when a following physical sheet must
-   // stay aligned. The final blank reverse never needs to be printed.
+   // Only keep a completely blank back if a following physical sheet needs it.
    if(back.items.length||i<sheets.length-1)pages.push(back);
   }
   return pages;
