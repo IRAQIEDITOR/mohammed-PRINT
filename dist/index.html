@@ -11,7 +11,7 @@
 <div id="status" role="status"></div><button id="restoreDup" hidden onclick="restoreDuplicates()">استرجاع الصور المتكررة</button>
 </section>
 <section class="box" id="review" hidden>
-<div class="section-title"><h2>ترتيب المستمسكات</h2><small>اسحب أي وجه للتبديل؛ اقترب من حافة الشاشة للتمرير. على الموبايل اضغط مطولاً ثم اسحب.</small></div>
+<div class="section-title"><h2>ترتيب المستمسكات</h2><small>اسحب رقم السطر لنقل الوجه والظهر معاً، أو اسحب صورة لتبديلها وحدها. على الموبايل اضغط مطولاً؛ اقترب من حافة الشاشة للتمرير.</small></div>
 <div class="columns"><span>الوجه</span><span>الظهر</span><span>السطر</span></div>
 <div id="list"></div>
 <nav class="foot"><button onclick="add()">＋ سطر فارغ</button><button onclick="add();setKind(rows.length-1,'food')">＋ أضف بطاقة تموينية</button><button id="clean" hidden onclick="rows=rows.filter(r=>r.c.some(Boolean));moving=null;render()">احذف الأسطر الفارغة</button><span id="rowCount" class="left"></span></nav>
@@ -70,11 +70,19 @@ async function resetAll(){
 function choose(i=null,j=null){if(busy)return;target=i===null?null:[i,j];$('files').multiple=true;$('files').click()}
 $('files').onchange=e=>{const dest=target;target=null;loadFiles([...e.target.files],dest);e.target.value=''}
 function slotTarget(el){let slot=el?.closest?.('.slot');return slot?[Number(slot.dataset.row),Number(slot.dataset.face)]:null}
-function clearDrag(){document.querySelectorAll('.drag-over').forEach(el=>el.classList.remove('drag-over'));$('drop').classList.remove('dragging')}
-function highlightDragAt(x,y){
- const slot=document.elementFromPoint(x,y)?.closest('.slot');
- clearDrag();if(slot)slot.classList.add('drag-over');
+function activeDragOrigin(){return nativeDrag||touchDrag?.origin}
+function dragTarget(el,origin=activeDragOrigin()){return el?.closest?.(origin?.type==='row'?'.row[data-index]':'.slot')||null}
+function dropDestination(el,origin=activeDragOrigin()){return origin?.type==='row'?Number(el?.closest?.('.row[data-index]')?.dataset.index):slotTarget(el)}
+function clearDrag(){document.querySelectorAll('.drag-over,.row-drop-before,.row-drop-after').forEach(el=>el.classList.remove('drag-over','row-drop-before','row-drop-after'));$('drop').classList.remove('dragging')}
+function highlightTarget(el,origin=activeDragOrigin()){
+ clearDrag();if(!el)return;
+ if(origin?.type==='row'){
+  const from=rows.indexOf(origin.row),to=Number(el.dataset.index);
+  if(from<0||from===to)return;
+  el.classList.add('drag-over',from>to?'row-drop-before':'row-drop-after');
+ }else el.classList.add('drag-over');
 }
+function highlightDragAt(x,y){highlightTarget(dragTarget(document.elementFromPoint(x,y)))}
 function scrollEdges(){
  const h=window.innerHeight,head=document.querySelector('.top')?.getBoundingClientRect(),bar=document.querySelector('.toolbar')?.getBoundingClientRect();
  const top=Math.max(0,Math.min(h*.25,head?.bottom||0));
@@ -100,24 +108,28 @@ function cancelCardDrag(){
 function finishCardDrop(origin,dest){
  cancelCardDrag();moving=null;
  if(busy)return;
- if(origin&&dest){const i=rows.indexOf(origin.row);if(i>=0&&rows[i].c[origin.face]===origin.card){swap(i,origin.face,...dest);return}}
+ if(origin){
+  const i=rows.indexOf(origin.row);
+  if(origin.type==='row'){if(i>=0&&Number.isInteger(dest)&&rows[dest]){moveRowTo(i,dest);return}}
+  else if(dest&&i>=0&&rows[i].c[origin.face]===origin.card){swap(i,origin.face,...dest);return}
+ }
  render();
 }
 document.ondragover=e=>{
  e.preventDefault();if(busy)return;
- const slot=e.target.closest?.('.slot'),internal=!!nativeDrag||[...e.dataTransfer.types].includes(CARD_DRAG),files=[...e.dataTransfer.types].includes('Files');
+ const destination=dragTarget(e.target,nativeDrag),internal=!!nativeDrag||[...e.dataTransfer.types].includes(CARD_DRAG),files=[...e.dataTransfer.types].includes('Files');
  if(nativeDrag)dragScroll.update(e.clientX,e.clientY);
- if(slot&&(internal||files)){clearDrag();slot.classList.add('drag-over');e.dataTransfer.dropEffect=internal?'move':'copy'}
+ if(destination&&(internal||files)){highlightTarget(destination,nativeDrag);e.dataTransfer.dropEffect=internal?'move':'copy'}
  else if(files&&!internal){clearDrag();$('drop').classList.add('dragging');e.dataTransfer.dropEffect='copy'}
  else{clearDrag();e.dataTransfer.dropEffect='none'}
 };
-document.ondragleave=e=>{let slot=e.target.closest?.('.slot');if(slot&&!slot.contains(e.relatedTarget))slot.classList.remove('drag-over');if(!e.relatedTarget){clearDrag();if(e.clientX<=0||e.clientY<=0||e.clientX>=innerWidth||e.clientY>=innerHeight)dragScroll.stop()}};
+document.ondragleave=e=>{let el=dragTarget(e.target);if(el&&!el.contains(e.relatedTarget))el.classList.remove('drag-over','row-drop-before','row-drop-after');if(!e.relatedTarget){clearDrag();if(e.clientX<=0||e.clientY<=0||e.clientX>=innerWidth||e.clientY>=innerHeight)dragScroll.stop()}};
 document.ondrop=e=>{
  e.preventDefault();dragScroll.stop();clearDrag();if(busy){cancelCardDrag();return}const dest=slotTarget(e.target),dt=e.dataTransfer;
  // Brave/Chromium can include a file or URI in a native image drag.
  // An internal drag is always a move/swap, never a new upload.
  if(nativeDrag||[...dt.types].includes(CARD_DRAG)){
-  finishCardDrop(nativeDrag,dest);return;
+  finishCardDrop(nativeDrag,dropDestination(e.target,nativeDrag));return;
  }
  if(dt.files.length){moving=null;loadFiles([...dt.files],dest&&!rows[dest[0]]?.c[dest[1]]?dest:null);return}
  moving=null;render();
@@ -133,14 +145,21 @@ function touchPoint(e,id){return Array.from(e.changedTouches).find(t=>t.identifi
 function placeGhost(d,x,y){d.ghost.style.left=x+'px';d.ghost.style.top=y+'px'}
 $('list').addEventListener('touchstart',e=>{
  if(busy||nativeDrag||e.touches.length!==1){if(touchDrag)cancelCardDrag();return}
- const img=e.target.closest?.('.slot img'),pos=slotTarget(img);if(!pos||!img)return;
- const [i,j]=pos,card=rows[i]?.c[j];if(!card)return;
- const t=e.changedTouches[0],d={id:t.identifier,x:t.clientX,y:t.clientY,origin:{row:rows[i],face:j,card},active:false,img};
+ const handle=e.target.closest?.('.row-handle'),img=e.target.closest?.('.slot img'),pos=slotTarget(img);
+ let origin,el;
+ if(handle){const row=rows[Number(handle.dataset.index)];if(!row)return;origin={type:'row',row};el=handle}
+ else{if(!pos||!img)return;const [i,j]=pos,card=rows[i]?.c[j];if(!card)return;origin={row:rows[i],face:j,card};el=img}
+ const t=e.changedTouches[0],d={id:t.identifier,x:t.clientX,y:t.clientY,origin,active:false,el};
  if(touchDrag)cancelCardDrag();touchDrag=d;
  d.timer=setTimeout(()=>{
-  if(touchDrag!==d||busy||!img.isConnected)return;
-  d.active=true;moving=null;beginCardDrag();img.closest('.slot').classList.add('pick');
-  d.ghost=document.createElement('img');d.ghost.className='touch-card-ghost';d.ghost.src=card.img;d.ghost.alt='';d.ghost.setAttribute('aria-hidden','true');document.body.append(d.ghost);
+  if(touchDrag!==d||busy||!el.isConnected)return;
+  d.active=true;moving=null;beginCardDrag();el.closest(origin.type==='row'?'.row':'.slot').classList.add('pick');
+  if(origin.type==='row'){
+   d.ghost=document.createElement('div');d.ghost.className='touch-row-ghost';
+   const label=document.createElement('b');label.textContent='السطر '+(rows.indexOf(origin.row)+1);d.ghost.append(label);
+   for(const c of origin.row.c){const thumb=document.createElement(c?'img':'span');if(c){thumb.src=c.img;thumb.alt=''}else thumb.textContent='—';d.ghost.append(thumb)}
+  }else{d.ghost=document.createElement('img');d.ghost.className='touch-card-ghost';d.ghost.src=origin.card.img;d.ghost.alt=''}
+  d.ghost.setAttribute('aria-hidden','true');document.body.append(d.ghost);
   placeGhost(d,d.x,d.y);highlightDragAt(d.x,d.y);dragScroll.update(d.x,d.y);
  },300);
 },{passive:true});
@@ -156,10 +175,10 @@ document.addEventListener('touchend',e=>{
  const d=touchDrag;if(!d)return;const t=touchPoint(e,d.id);if(!t)return;
  if(!d.active){cancelCardDrag();return}
  if(e.cancelable)e.preventDefault();ignoreTouchClick={x:t.clientX,y:t.clientY,until:performance.now()+500};
- finishCardDrop(d.origin,slotTarget(document.elementFromPoint(t.clientX,t.clientY)));
+ finishCardDrop(d.origin,dropDestination(document.elementFromPoint(t.clientX,t.clientY),d.origin));
 },{passive:false});
 document.addEventListener('touchcancel',()=>{if(touchDrag)cancelCardDrag()},{passive:true});
-document.addEventListener('contextmenu',e=>{if(touchDrag&&e.target.closest?.('.slot img'))e.preventDefault()});
+document.addEventListener('contextmenu',e=>{if(touchDrag&&e.target.closest?.('.slot img,.row-handle'))e.preventDefault()});
 document.addEventListener('click',e=>{
  const p=ignoreTouchClick;if(p&&performance.now()<p.until&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<25){e.preventDefault();e.stopImmediatePropagation();ignoreTouchClick=null}
 },true);
@@ -210,7 +229,12 @@ function swap(i,j,k,l){
  a.suggest=b.suggest=false;a.provisional=b.provisional=false;moving=null;render();
 }
 function move(i,j){if(moving)swap(...moving,i,j);else{moving=[i,j];render();tell('اضغط الخانة المطلوبة، أو نفس الصورة للإلغاء')}}
-function reorder(i,n){if(!busy&&rows[i+n]){[rows[i],rows[i+n]]=[rows[i+n],rows[i]];moving=null;render()}}
+function moveRowTo(i,k){
+ if(busy||!Number.isInteger(i)||!Number.isInteger(k)||!rows[i]||!rows[k])return;
+ if(i!==k){const [row]=rows.splice(i,1);rows.splice(k,0,row)}
+ moving=null;render();
+}
+function reorder(i,n){moveRowTo(i,i+n)}
 function removeRow(i){if(rows[i]&&(!rows[i].c.some(Boolean)||confirm('حذف هذا السطر؟'))){rows.splice(i,1);moving=null;render()}}
 function setKind(i,k){if(!rows[i]||!sizes[k])return;Object.assign(rows[i],{k,w:sizes[k][0],h:sizes[k][1]});if(!busy)render()}
 let selected=[],chosenRow=0;
@@ -243,6 +267,13 @@ function startDrag(e,i,j){
  if(busy||touchDrag||!rows[i]?.c[j]){e.preventDefault();return}
  moving=null;nativeDrag={row:rows[i],face:j,card:rows[i].c[j]};e.dataTransfer.clearData();e.dataTransfer.effectAllowed='move';e.dataTransfer.setData(CARD_DRAG,'move');e.currentTarget.closest('.slot').classList.add('pick');beginCardDrag();
 }
+function startRowDrag(e,i){
+ if(busy||touchDrag||!rows[i]){e.preventDefault();return}
+ moving=null;nativeDrag={type:'row',row:rows[i]};e.dataTransfer.clearData();e.dataTransfer.effectAllowed='move';e.dataTransfer.setData(CARD_DRAG,'row');
+ const handle=e.currentTarget,row=handle.closest('.row'),r=row.getBoundingClientRect(),h=handle.getBoundingClientRect();
+ e.dataTransfer.setDragImage(row,Math.round(h.left-r.left+h.width/2),Math.round(h.top-r.top+h.height/2));
+ row.classList.add('pick');beginCardDrag();
+}
 function copyCard(i,j){let r=rows[i],c=r.c[j];if(!c)return;const pair=[null,null];pair[j]={...c,ids:[...(c.ids||[])],runs:[...(c.runs||[])]};rows.splice(i+1,0,{...r,c:pair,suggest:false,provisional:false});render()}
 function copyRow(i){const r=rows[i];if(!r||!r.c.some(Boolean))return;rows.splice(i+1,0,{...r,c:r.c.map(c=>c?{...c,ids:[...(c.ids||[])],runs:[...(c.runs||[])]}:null)});render()}
 function restoreDuplicates(){if(busy)return;const cards=duplicateStash.splice(0);if(!cards.length)return;organize(cards);render();tell('استعدت '+cards.length+' صورة للمراجعة')}
@@ -270,8 +301,8 @@ function render(){
  let names={id:'وطنية',home:'سكن',food:'تموينية',military:'عسكرية',driver:'سوق',voter:'ناخب',student:'طالب',work:'وظيفية',civil:'أحوال',other:'غير محدد',custom:'مخصص'};
  $('list').innerHTML=rows.map((r,i)=>{
  let choices=rows.map((b,j)=>b.k===r.k&&b.c[1]&&!b.c[0]?`<option value="${j}">ظهر السطر ${j+1}</option>`:'').join('');
- return `<div class="row">${slot(r.c[0],i,0)+slot(r.c[1],i,1)}
- <div class="tools"><b>${i+1}</b><select title="نوع المستمسك" onchange="setKind(${i},this.value)">${Object.keys(sizes).map(k=>`<option value="${k}" ${k===r.k?'selected':''}>${names[k]}</option>`).join('')}</select><button aria-label="رفع السطر" onclick="reorder(${i},-1)" ${i?'':'disabled'}>▲</button><button aria-label="تنزيل السطر" onclick="reorder(${i},1)" ${i===rows.length-1?'disabled':''}>▼</button><button title="خيارات السطر" aria-label="خيارات السطر ${i+1}" class="more" onclick="rowOptions(${i})">•••</button></div>
+ return `<div class="row" data-index="${i}">${slot(r.c[0],i,0)+slot(r.c[1],i,1)}
+ <div class="tools"><button type="button" class="row-handle" data-index="${i}" draggable="true" title="اسحب الرقم لنقل الوجه والظهر معاً" aria-label="نقل المستمسك ${i+1} كاملاً؛ اسحب أو استخدم سهم الأعلى والأسفل" ondragstart="startRowDrag(event,${i})" ondragend="endDrag()" onkeydown="if(event.key==='ArrowUp'||event.key==='ArrowDown'){event.preventDefault();const next=${i}+(event.key==='ArrowUp'?-1:1);if(rows[next]){moveRowTo(${i},next);document.querySelector('.row-handle[data-index=&quot;'+next+'&quot;]')?.focus()}}">${i+1}</button><select title="نوع المستمسك" onchange="setKind(${i},this.value)">${Object.keys(sizes).map(k=>`<option value="${k}" ${k===r.k?'selected':''}>${names[k]}</option>`).join('')}</select><button aria-label="رفع السطر" onclick="reorder(${i},-1)" ${i?'':'disabled'}>▲</button><button aria-label="تنزيل السطر" onclick="reorder(${i},1)" ${i===rows.length-1?'disabled':''}>▼</button><button title="خيارات السطر" aria-label="خيارات السطر ${i+1}" class="more" onclick="rowOptions(${i})">•••</button></div>
  <div class="caption">${pairProblem(...r.c)?'<span class="warn">'+pairProblem(...r.c)+'</span>':''}${r.c.some(c=>c?.review)?'<span class="warn">راجع القص أو القراءة</span>':''}
  ${r.provisional?'<span class="warn">ربط حسب النوع فقط — تأكد من المطابقة</span>':''}${r.suggest&&!r.provisional?'<span style="color:#116f60">✓ تطابق رقم مقروء</span>':''}
 
