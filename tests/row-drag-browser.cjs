@@ -37,7 +37,7 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8765';
   await assertOrder(desktop,[6,0,1,2,3,4,5,7,8,9,10,11]);console.log('desktop 7 -> 1: both faces + metadata intact; remaining rows shifted');
   // Hold row 1 at lower edge; move to row 8 without breaking the pair.
   h=await centre(desktop,0);x=h.x+h.width/2;y=h.y+h.height/2;start=await desktop.evaluate(()=>scrollY);
-  await desktop.mouse.move(x,y);await desktop.mouse.down();await desktop.mouse.move(x,y+20,{steps:6});const bottom=await desktop.evaluate(()=>scrollEdges()[1]+5);await desktop.mouse.move(x,bottom,{steps:10});await settleMouse(desktop,x,bottom);await desktop.waitForFunction(()=>nativeDrag?.type==='row');
+  await desktop.mouse.move(x,y);await desktop.mouse.down();await desktop.mouse.move(x,y+20,{steps:6});const bottom=await desktop.evaluate(()=>Math.min(innerHeight-60,scrollEdges()[1]+5));await desktop.mouse.move(x,bottom,{steps:10});await settleMouse(desktop,x,bottom);await desktop.waitForFunction(()=>nativeDrag?.type==='row');
   await desktop.waitForFunction(a=>scrollY>a+250,start,{timeout:5000});await waitRow(desktop,7);
   mid=await desktop.evaluate(()=>{const [t,b]=scrollEdges();return (t+b)/2});await desktop.mouse.move(x,mid,{steps:8});await settleMouse(desktop,x,mid);await waitForStop(desktop);
   target=await desktop.locator(handle(7)).boundingBox();await desktop.mouse.move(target.x+target.width/2,target.y+target.height/2,{steps:8});await settleMouse(desktop,target.x+target.width/2,target.y+target.height/2);await desktop.mouse.up();

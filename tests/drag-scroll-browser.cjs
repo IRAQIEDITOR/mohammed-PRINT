@@ -27,7 +27,7 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8765';
   await desktop.waitForFunction(()=>rows[0].c[0].test===6&&rows[6].c[0].test===0&&!nativeDrag);
   await waitForStop(desktop);
   // Downward scrolling from first row; cancel, ensure no unintended change.
-  const first=await centre(desktop,0),bottom=await desktop.evaluate(()=>scrollEdges()[1]+5),sx=first.x+first.width/2,sy=first.y+first.height/2,downStart=await desktop.evaluate(()=>scrollY);
+  const first=await centre(desktop,0),bottom=await desktop.evaluate(()=>Math.min(innerHeight-60,scrollEdges()[1]+5)),sx=first.x+first.width/2,sy=first.y+first.height/2,downStart=await desktop.evaluate(()=>scrollY);
   await desktop.mouse.move(sx,sy);await desktop.mouse.down();await desktop.mouse.move(sx,sy+25,{steps:5});await desktop.mouse.move(sx,bottom,{steps:9});
   await desktop.waitForFunction(a=>scrollY>a+250,downStart,{timeout:5000});console.log('desktop down',downStart,await desktop.evaluate(()=>scrollY));await desktop.keyboard.press('Escape');await desktop.mouse.up();await desktop.waitForFunction(()=>!nativeDrag);await waitForStop(desktop);
   assert.equal(await desktop.evaluate(()=>rows[0].c[0].test),6);assert.deepEqual(errors,[]);

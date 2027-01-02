@@ -28,7 +28,7 @@ const result=await p.evaluate(async()=>{
  await f.setFiles({name:'synthetic-collage.jpg',mimeType:'image/jpeg',buffer:Buffer.from(encoded.split(',')[1],'base64')});
  await p.waitForFunction(()=>!busy&&rows.flatMap(r=>r.c).filter(Boolean).length>0,{}, {timeout:60000});
  assert.equal(await p.evaluate(()=>rows.flatMap(r=>r.c).filter(Boolean).length),3);
- await p.evaluate(async()=>resetAll());
+ await p.evaluate(async()=>resetAll(true));
  // Generate generic test cards entirely in-browser; no real documents in test output.
  await p.evaluate(()=>{
   function card(color,side,label){
@@ -42,9 +42,11 @@ const result=await p.evaluate(async()=>{
  assert.equal(await p.locator('#sheets .paper').count(),1);
  assert.equal(await p.locator('#sheets .paper img').count(),4);
  assert.equal(await p.evaluate(()=>printRows().length),2);
+ await p.evaluate(()=>{const r=document.querySelector('.row[data-index="0"]').getBoundingClientRect();scrollTo(0,scrollY+r.top-110)});
  await p.locator('.slot[data-row="0"][data-face="0"] img').dragTo(p.locator('.slot[data-row="1"][data-face="0"]'));
  assert.equal(await p.evaluate(()=>rows[0].c[0].img===testCard('#7d9472','front','B').img),true);
- await p.locator('.slot[data-row="2"][data-face="0"]').scrollIntoViewIfNeeded();
+ // Keep both slots clear of the edge-scroll bands while dragging.
+ await p.evaluate(()=>{const r=document.querySelector('.row[data-index="1"]').getBoundingClientRect();scrollTo(0,scrollY+r.top-110)});
  await p.locator('.slot[data-row="1"][data-face="0"] img').dragTo(p.locator('.slot[data-row="2"][data-face="0"]'));
 
  assert.equal(await p.evaluate(()=>!rows[1].c[0]&&!!rows[2].c[0]),true);
@@ -148,6 +150,6 @@ const result=await p.evaluate(async()=>{
  await save('missing-duplex.pdf',()=>p.locator('#printAnyway').click());
  await p.setViewportSize({width:390,height:844});await p.screenshot({path:output+'/mobile-synthetic.png',fullPage:true});
  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
- await p.locator('#resetBtn').click();await p.waitForFunction(()=>!busy);assert.equal(await p.evaluate(()=>rows.length+duplicateStash.length+$('printRoot').children.length),0);
+ await p.locator('#resetBtn').click();await p.locator('#askYes').click();await p.waitForFunction(()=>!rows.length&&!busy);assert.equal(await p.evaluate(()=>rows.length+duplicateStash.length+$('printRoot').children.length),0);
  assert.deepEqual(errs,[]);assert.deepEqual(external,[]);console.log('UI_EXPORT_PASS',JSON.stringify({geometry,errors:errs.length,external:external.length}));
 } finally {await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

@@ -1,381 +1,134 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>محمد | تجهيز المستمسكات</title><meta name="theme-color" content="#15212a"><meta name="description" content="قص وترتيب وطباعة المستمسكات على جهازك، دون رفع الصور إلى خادم.">
-<link rel="stylesheet" href="styles.css"><script defer src="cache.js"></script></head><body>
-<header class="top"><div class="top-inner"><div class="brand"><div class="brand-mark" aria-hidden="true">م</div><div><b>محمد</b><span>استنساخ المستمسكات</span></div></div><button id="resetBtn" class="reset-btn" onclick="resetAll()"><span class="cross">＋</span> معاملة جديدة</button></div></header>
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محمد | تجهيز المستمسكات</title>
+<meta name="claude:search" content="أداة عربية لتجهيز المستمسكات للطباعة: ترفع صور الوجه والظهر، تنقص وتترتب تلقائياً، ثم تُطبع أو تنزل PDF وWord على ورق A4 بالقياس الفعلي. واجهة داكنة بلون نفطي. ID card scan, crop and print tool in Arabic.">
+<meta name="description" content="قص وترتيب وطباعة المستمسكات على جهازك، دون رفع الصور إلى خادم.">
+<meta name="theme-color" content="#0e2327">
+<link rel="icon" href="logo-mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="top"><div class="top-inner">
+  <div class="brand"><img class="brand-mark" src="logo-mark.svg" alt="" width="44" height="44"><svg class="wordmark" viewBox="15 -470 2216 681" role="img" aria-label="محمد"><path d="M25 0 109 -140H680Q681 -167 664 -184Q646 -200 590 -200H135L291 -460L301 -453L249 -340H590Q656 -340 698 -323Q741 -306 766 -278Q791 -249 802 -214Q814 -178 817 -140H940V0ZM900 0V-140H1100L1165 0ZM1165 0 1230 -140H1430V0ZM1165 0Q1119 0 1080 -23Q1041 -46 1018 -84Q994 -123 994 -170Q994 -226 1028 -272Q1063 -317 1116 -333Q1133 -338 1143 -350Q1153 -362 1164 -399Q1177 -361 1188 -350Q1198 -339 1216 -332Q1268 -316 1301 -271Q1334 -226 1334 -170Q1334 -123 1311 -84Q1288 -46 1250 -23Q1212 0 1165 0ZM1165 -140Q1178 -140 1186 -148Q1194 -157 1194 -170Q1194 -183 1186 -192Q1178 -200 1165 -200Q1152 -200 1143 -192Q1134 -183 1134 -170Q1134 -157 1143 -148Q1152 -140 1165 -140ZM1390 0V-140H1848V0ZM1745 201 1509 -219H1455L1385 -359H1579L1841 110ZM1808 0V-140H2008L2055 0ZM2052 0Q2006 0 1967 -23Q1928 -46 1904 -85Q1881 -124 1881 -170Q1881 -217 1904 -256Q1928 -294 1967 -317Q2006 -340 2053 -340Q2099 -340 2137 -317Q2175 -294 2198 -256Q2221 -217 2221 -170Q2221 -123 2198 -84Q2175 -46 2137 -23Q2099 0 2052 0ZM2052 -140Q2065 -140 2073 -148Q2081 -157 2081 -170Q2081 -183 2073 -192Q2065 -200 2052 -200Q2039 -200 2030 -192Q2021 -183 2021 -170Q2021 -157 2030 -148Q2039 -140 2052 -140Z" fill="currentColor"/></svg><span class="brand-sub">تجهيز المستمسكات</span></div>
+  <span id="engineNote" class="engine-note" role="status">المكتبات تُحمَّل أول مرة</span>
+  <button id="resetBtn" class="reset-btn" onclick="resetAll()">معاملة جديدة</button>
+</div></header>
+
 <main>
-<div class="workspace-title"><div><h1 id="workTitle">تجهيز المستمسكات</h1><p id="workSub">ارفع صور المستمسكات، وجه وظهر، بأي ترتيب.</p></div><span class="privacy">الصور تبقى على جهازك</span></div>
-<section id="upload" class="box">
-<div id="drop" class="drop"><div class="upload-icon"><svg width="42" height="40" viewBox="0 0 52 48" fill="none" stroke="#116f60" stroke-width="2.4" stroke-linecap="round"><rect x="3" y="12" rx="5" width="46" height="32"/><circle cx="26" cy="27" r="10"/><path d="M14 12l4-7h16l4 7"/></svg></div><h2 id="uploadTitle">أضف صور المستمسكات</h2><p>ارفع الوجه والظهر بأي ترتيب، أو اسحب الصور هنا</p>
-<div class="upload-actions"><button class="primary" id="chooseBtn" onclick="choose()">＋ اختيار الصور</button><button onclick="$('camera').click()">تصوير بالكاميرا</button><button id="demo" onclick="demo()">جرّب مثال</button></div><small>للأفضل، اجعل الحواف الأربع واضحة في الصورة.</small></div>
-<nav class="opt"><label><input type="checkbox" id="auto" checked> قص تلقائي</label><label><input type="checkbox" id="read" checked> ربط الوجه بالظهر</label><label><input id="sharpen" type="checkbox" checked onchange="setEnhancement(this.checked)"> تحسين المستمسكات</label><div class="enhancement-choice" role="group" aria-label="طريقة التوضيح"><button id="uploadEnh1" type="button" onclick="chooseEnhancement(1)" aria-pressed="true">توضيح 1</button><button id="uploadEnh2" type="button" onclick="chooseEnhancement(2)" aria-pressed="false">توضيح 2</button></div><span id="engineNote">المكتبات تُحمَّل أول مرة</span></nav>
-<div id="meter" class="progress-panel" role="progressbar" aria-label="تقدم معالجة المستمسكات" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><div class="progress-head"><span id="progressStage">جاري تجهيز المحرك</span><span id="progressPercent">0%</span></div><div class="meter-track"><div class="meter-fill" id="meterFill"></div></div><span id="progressDetail" role="status">قد يستغرق تحميل المكتبات أول مرة بعض الوقت.</span></div>
-<div id="status" role="status"></div><button id="restoreDup" hidden onclick="restoreDuplicates()">استرجاع الصور المتكررة</button>
+<div class="workspace-title">
+  <div><h1 id="workTitle">جهّز مستمسكاتك للطباعة</h1><p id="workSub">ارفع صور المستمسكات، وجه وظهر، بأي ترتيب.</p></div>
+  <span class="privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>الصور تبقى على جهازك</span>
+</div>
+
+<section id="upload">
+  <div id="drop" class="drop">
+    <i class="corner a"></i><i class="corner b"></i><i class="corner c"></i><i class="corner d"></i>
+    <div class="drop-text">
+      <h2 id="uploadTitle">أضف صور المستمسكات</h2>
+      <p>اختار الصور أو اسحبها هنا. صورة وحدة ممكن بيها أكثر من مستمسك.</p>
+      <div class="upload-actions">
+        <button class="primary" id="chooseBtn" onclick="choose()">اختيار الصور</button>
+        <button id="cameraBtn" onclick="$('camera').click()">تصوير بالكاميرا</button>
+        <button id="demo" class="quiet" onclick="demo()">جرّب مثال</button>
+      </div>
+      <small>للأفضل، خلّي الحواف الأربع واضحة بالصورة.</small>
+    </div>
+    <svg class="art" viewBox="0 0 440 330" aria-hidden="true">
+      <g class="photo" transform="rotate(-7 130 165)"><rect x="18" y="58" width="214" height="212" rx="8" fill="#0a1a1d"/>
+        <g transform="rotate(11 125 165)"><rect x="50" y="102" width="150" height="95" rx="7" fill="#dfeee9"/><rect x="50" y="102" width="150" height="17" rx="7" fill="#4b8f9c"/><rect x="62" y="130" width="36" height="44" rx="3" fill="#8fb3b2"/><circle cx="80" cy="146" r="8" fill="#345e66"/><path d="M65 174c2-13 28-13 30 0z" fill="#345e66"/><path d="M110 134h74M110 146h58M110 158h66M62 186h122" stroke="#7d9c9b" stroke-width="5"/>
+        <path d="M44 114V96h18M188 96h18v18M206 185v18h-18M62 203H44v-18" fill="none" stroke="#59cfae" stroke-width="5"/></g></g>
+      <rect x="256" y="42" width="174" height="246" fill="#07181b" opacity=".45"/><rect x="248" y="34" width="174" height="246" fill="#fff"/>
+      <g id="c"><rect x="340" y="46" width="72" height="45" rx="4" fill="#dfeee9" stroke="#9dbab6"/><path d="M340 50q0-4 4-4h64q4 0 4 4v5h-72z" fill="#4b8f9c"/><rect x="346" y="60" width="16" height="20" rx="2" fill="#8fb3b2"/><path d="M368 64h37M368 71h29M368 78h34" stroke="#7d9c9b" stroke-width="3"/></g>
+      <g id="k"><rect x="258" y="46" width="72" height="45" rx="4" fill="#e9ece4" stroke="#9dbab6"/><path d="M265 55h34M265 62h26" stroke="#7d9c9b" stroke-width="3"/><path d="M264 73h60M264 80h60" stroke="#33484c" stroke-width="3" stroke-dasharray="3 2"/></g>
+      <use href="#c" y="56"/><use href="#k" y="56"/><use href="#c" y="112"/><use href="#k" y="112"/><use href="#c" y="168"/><use href="#k" y="168"/>
+    </svg>
+  </div>
+  <nav class="opt" aria-label="خيارات المعالجة">
+    <label><input type="checkbox" id="auto" checked> قص تلقائي</label>
+    <label><input type="checkbox" id="read" checked> ربط الوجه بالظهر</label>
+    <label class="enh-opt"><input id="sharpen" type="checkbox" checked onchange="setEnhancement(this.checked)"> تحسين الصورة</label>
+    <div class="enhancement-choice enh-opt" role="group" aria-label="طريقة التحسين"><button id="uploadEnh1" type="button" onclick="chooseEnhancement(1)" aria-pressed="true" title="يزيد التباين ويحافظ على ألوان المستمسك">ألوان طبيعية</button><button id="uploadEnh2" type="button" onclick="chooseEnhancement(2)" aria-pressed="false" title="يبيّض الخلفية ويعدّل الإضاءة الصفراء أو غير المتساوية">تبييض الورق</button></div>
+  </nav>
+  <div id="meter" class="progress-panel" role="progressbar" aria-label="تقدم معالجة المستمسكات" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><div class="progress-head"><span id="progressStage">جاري تجهيز المحرك</span><span id="progressPercent">0%</span></div><div class="meter-track"><div class="meter-fill" id="meterFill"></div></div><span id="progressDetail" role="status"></span></div>
+  <div class="status-line"><div id="status" role="status"></div><button id="restoreDup" class="quiet" hidden onclick="restoreDuplicates()">استرجاع الصور المتكررة</button></div>
 </section>
-<section class="box" id="review" hidden>
-<div class="section-title"><h2>ترتيب المستمسكات</h2><small>اسحب رقم السطر لنقل الوجه والظهر معاً، أو اسحب صورة لتبديلها وحدها. على الموبايل اضغط مطولاً؛ اقترب من حافة الشاشة للتمرير.</small></div>
-<div class="columns"><span>الوجه</span><span>الظهر</span><span>السطر</span></div>
-<div id="list"></div>
-<nav class="foot"><button onclick="add()">＋ سطر فارغ</button><button onclick="add();setKind(rows.length-1,'food')">＋ أضف بطاقة تموينية</button><button id="clean" hidden onclick="rows=rows.filter(r=>r.c.some(Boolean));moving=null;render()">احذف الأسطر الفارغة</button><span id="rowCount" class="left"></span></nav>
+
+<section id="intro" class="intro" aria-label="شلون يشتغل">
+  <div><h3>يقص ويعدّل الميلان</h3><p>يلگى حدود كل مستمسك حتى لو الصورة بيها أكثر من واحد.</p></div>
+  <div><h3>يربط الوجه بالظهر</h3><p>يقرا الرقم من الجهتين، وينبّهك إذا ما تطابق أو ما گدر يتأكد.</p></div>
+  <div><h3>يرتّب على ورق A4</h3><p>بالقياس الفعلي: وجه واحد، على الوجهين، أو كل مستمسك بورقة.</p></div>
 </section>
-<section id="printing" hidden class="print-area"><div class="section-title"><h2>معاينة الطباعة</h2><small>ورق A4 · القياس الفعلي</small></div>
-<div id="summary"></div><div id="sheets" class="sheets" aria-label="صفحات الطباعة"></div>
-<p id="hint" class="print-hint"></p>
-<details><summary>معايرة الظهر بالملم</summary><label>يمين <input id="dx" type="number" value="0" min="-5" max="5" oninput="preview()"></label> <label>أسفل <input id="dy" type="number" value="0" min="-5" max="5" oninput="preview()"></label></details>
-<div id="missingWarning" class="missing-warning" role="status" hidden><div><strong>بعض المستمسكات ناقصها وجه أو ظهر.</strong><small id="missingCount"></small></div><div class="missing-actions"><button id="addMissing" onclick="focusMissing()">أضف الصور الناقصة</button><button id="printAnyway" class="primary" onclick="continueMissing()">اطبع على أي حال</button></div></div>
-<div class="print toolbar" aria-label="خيارات الطباعة">
-<div class="mode-group" role="group" aria-label="نمط الطباعة"><button id="modeOne" onclick="setMode('one')" aria-pressed="true">وجه واحد</button><button id="modeTwo" onclick="setMode('two')" aria-pressed="false">على الوجهين</button><button id="modeEach" onclick="setMode('each')" aria-pressed="false">كل مستمسك بصفحة</button></div>
-<input type="hidden" id="mode" value="one">
-<label class="enhance-toggle"><input type="checkbox" id="enhanceAll" checked onchange="setEnhancement(this.checked)"> تحسين المستمسكات</label><div class="enhancement-choice" role="group" aria-label="طريقة التوضيح"><button id="printEnh1" type="button" onclick="chooseEnhancement(1)" aria-pressed="true">توضيح 1</button><button id="printEnh2" type="button" onclick="chooseEnhancement(2)" aria-pressed="false">توضيح 2</button></div>
-<button class="startover" onclick="resetAll()">ابدأ من جديد</button>
-<div class="exports"><button id="printBtn" class="primary" onclick="saveFile('pdf',true)">اطبع <span aria-hidden="true">⎙</span></button><button onclick="saveFile('docx')">نزّل Word</button><button onclick="saveFile('pdf')">نزّل PDF</button></div>
-</div></section>
+
+<div class="desk">
+<section id="review" hidden>
+  <div class="section-title"><h2>المستمسكات <span id="rowCount"></span></h2><button id="undoBtn" onclick="undo()" disabled title="Ctrl+Z">تراجع</button></div>
+  <p class="help">اسحب الصورة لتبديلها، أو اسحب الرقم لنقل السطر كامل. على الموبايل اضغط مطولاً ثم اسحب.</p>
+  <div id="list"></div>
+  <nav class="foot"><button onclick="addRow()">إضافة سطر فارغ</button><button onclick="addRow('food')">إضافة بطاقة تموينية</button><button id="clean" hidden onclick="cleanRows()">حذف الأسطر الفارغة</button></nav>
+</section>
+
+<section id="printing" hidden class="print-area">
+  <div class="section-title"><h2>الطباعة</h2><small id="summary"></small></div>
+  <div class="mode-group" role="group" aria-label="نمط الطباعة"><button id="modeOne" onclick="setMode('one')" aria-pressed="true">وجه واحد</button><button id="modeTwo" onclick="setMode('two')" aria-pressed="false">على الوجهين</button><button id="modeEach" onclick="setMode('each')" aria-pressed="false">كل مستمسك بورقة</button></div>
+  <input type="hidden" id="mode" value="one">
+  <div class="toolbar exports" aria-label="الطباعة والتنزيل"><button id="printBtn" class="primary" onclick="saveFile('pdf',true)">اطبع</button><button onclick="saveFile('pdf')">نزّل PDF</button><button onclick="saveFile('docx')">نزّل Word</button></div>
+  <div id="missingWarning" class="missing-warning" role="status" hidden><div><strong>بعض المستمسكات ناقصها وجه أو ظهر.</strong><small id="missingCount"></small></div><div class="missing-actions"><button id="addMissing" onclick="focusMissing()">أضف الصور الناقصة</button><button id="printAnyway" class="primary" onclick="continueMissing()">اطبع على أي حال</button></div></div>
+  <div id="sheets" class="sheets" aria-label="صفحات الطباعة"></div>
+  <p id="hint" class="print-hint"></p>
+  <div class="print-enh"><label class="enhance-toggle"><input type="checkbox" id="enhanceAll" checked onchange="setEnhancement(this.checked)"> تحسين الصورة</label><div class="enhancement-choice" role="group" aria-label="طريقة التحسين"><button id="printEnh1" type="button" onclick="chooseEnhancement(1)" aria-pressed="true" title="يزيد التباين ويحافظ على ألوان المستمسك">ألوان طبيعية</button><button id="printEnh2" type="button" onclick="chooseEnhancement(2)" aria-pressed="false" title="يبيّض الخلفية ويعدّل الإضاءة الصفراء أو غير المتساوية">تبييض الورق</button></div></div>
+  <details><summary>معايرة ظهر الورقة (ملم)</summary><div class="calib"><label>يمين <input id="dx" type="number" value="0" min="-5" max="5" step="0.5" oninput="preview()"></label><label>أسفل <input id="dy" type="number" value="0" min="-5" max="5" step="0.5" oninput="preview()"></label></div></details>
+</section>
+</div>
 <div id="printRoot" aria-hidden="true"></div>
-<dialog id="previewDialog"><nav><b id="previewTitle">معاينة الطباعة</b><button class="left" onclick="$('previewDialog').close()">إغلاق</button></nav><div id="largePreview"></div></dialog>
-<p class="small">احفظ الملف قبل بدء معاملة جديدة. تأكد من مطابقة الأرقام والقياس قبل الطباعة.</p>
 </main>
-<div class="site-foot"><section class="donation" aria-label="دعم تطوير المشروع"><div class="donation-info"><span class="heart" aria-hidden="true">♥</span><div><h3>ادعم تطوير أعمالنا</h3><p>مساهمتك تساعدنا على تحسين الخدمة باستمرار.</p></div></div><div class="donation-buttons"><span class="superqi-label" aria-label="سوبر كي">SuperQi</span><a class="donate-btn" href="https://m.banqi.qi.iq/shortlink/web/csb/xx33s9k5" target="_blank" rel="noopener noreferrer">تبرّع عبر سوبر كي</a></div></section><p class="note">تتم عملية الدفع خارج الموقع عبر خدمة سوبر كي.</p><div class="credits">محمد • تجهيز المستمسكات</div></div>
 
-<input hidden id="camera" type="file" capture="environment" accept="image/*" onchange="loadFiles([...this.files]);this.value=''">
-<dialog id="rowMenu"><h3 id="rowTitle"></h3><footer><button onclick="$('rowMenu').close();swap(chosenRow,0,chosenRow,1)">تبديل الوجه والظهر</button><button onclick="$('rowMenu').close();copyRow(chosenRow)">نسخ السطر كاملاً</button><button onclick="$('rowMenu').close();removeRow(chosenRow)">حذف السطر</button><button onclick="$('rowMenu').close()">رجوع</button></footer></dialog>
-<dialog id="warning"><h3>راجع المستمسكات</h3><div id="warnings" style="white-space:pre-line;max-height:42vh;overflow:auto"></div><p>الخانة الناقصة تظل فارغة. تقدر تضيف الصورة بالضغط عليها.</p><footer><button class="primary" onclick="$('warning').close();$('review').scrollIntoView()">مراجعة الترتيب</button><button id="anyway">اطبع على أي حال</button></footer></dialog>
-<dialog id="actions"><nav><b id="which"></b><button class="left" onclick="$('actions').close()">إغلاق</button></nav><img id="enlarged"><footer><button id="compare" onclick="compareView()">قبل التوضيح</button><button class="primary" onclick="action(edit)">تعديل الزوايا</button><button onclick="action(rotateOne)">تدوير</button><button onclick="action(move)">نقل</button><button onclick="action(copyCard)">نسخ</button><button onclick="action(clearSlot)">حذف</button></footer></dialog>
+<footer class="site-foot">
+  <section class="donation" aria-label="دعم محمد عبر سوبر كي">
+    <div class="donation-main">
+      <h3>ادعم محمد عبر تطبيق سوبر كي</h3>
+      <p>إذا فادتك الخدمة، تگدر تدعمنا من حسابك بسوبر كي.</p>
+      <ol class="steps"><li>اضغط زر الدعم</li><li>ينفتح رابط سوبر كي</li><li>كمّل الدفع داخله</li></ol>
+    </div>
+    <div class="donation-pay">
+      <div class="pay-brand"><img src="superqi.svg" alt="" width="62" height="61"><span><b>سوبر كي</b><small dir="ltr">SuperQi</small></span></div>
+      <a class="donate-btn primary" href="https://m.banqi.qi.iq/shortlink/web/csb/xx33s9k5" target="_blank" rel="noopener noreferrer">ادعمنا عبر سوبر كي</a>
+      <small>الدفع يتم داخل سوبر كي، خارج هذا الموقع.</small>
+    </div>
+  </section>
+  <p class="credits">احفظ الملف قبل ما تبدأ معاملة جديدة، وتأكد من الأرقام والقياس قبل الطباعة.</p>
+</footer>
+
 <input hidden type="file" multiple accept="image/jpeg,image/png,image/webp,image/bmp" id="files">
-<dialog id="editor"><nav><h3>ضبط زوايا البطاقة</h3><button class="left" onclick="$('editor').close()">إغلاق</button></nav><p>اسحب النقاط إلى حواف المستمسك. الدوران يُطبَّق بعد القص.</p><canvas id="cv"></canvas><nav><button onclick="full()">كامل الصورة</button><button onclick="turn()">تدوير <span id="degree"></span></button><label><input type="checkbox" id="enh"> توضيح الصورة</label><button class="primary left" onclick="applyEdit()">تطبيق</button></nav></dialog>
-<div id="toast" hidden></div>
-<script async src="opencv.js"></script><script src="documents.js"></script><script src="edges.js"></script><script src="local.js"></script><script src="batch.js"></script><script src="drag-scroll.js"></script><script defer src="tesseract.min.js"></script><script defer src="docx.js"></script><script defer src="jspdf.umd.min.js"></script><script>
-const $=id=>document.getElementById(id),sizes={id:[85.6,54,'البطاقة الوطنية'],home:[91,60,'بطاقة السكن'],military:[85.6,54,'هوية عسكرية'],driver:[85.6,54,'إجازة سوق'],voter:[85.6,54,'بطاقة الناخب'],student:[85.6,54,'هوية طالب'],work:[85.6,54,'هوية وظيفية'],civil:[85.6,54,'هوية أحوال / جنسية'],other:[85.6,54,'نوع غير محدد'],food:[43,60,'تموينية (قياس يدوي)'],custom:[90,60,'قياس مخصص']};
-let rows=[],page=0,target=null,moving=null,busy=false,timer,epoch=0,progressValue=0,duplicateStash=[],nativeDrag=null,missingNext=null;
-let enhancementMode=1,touchDrag=null,ignoreTouchClick=null;
-const CARD_DRAG="application/x-mohammed-card";
-const exportURLs=new Set();
-function progress(p,stage,detail){progressValue=Math.max(progressValue,Math.min(100,p));$('meterFill').style.transform='scaleX('+progressValue/100+')';$('meter').setAttribute('aria-valuenow',Math.round(progressValue));$('progressPercent').textContent=Math.round(progressValue)+'%';$('progressStage').textContent=stage;$('progressDetail').textContent=detail;}
-function setBusy(value){if(value)cancelCardDrag();busy=value;$('drop').inert=value;document.querySelector('.opt').inert=value;$('review').inert=value;$('printing').inert=value;$('resetBtn').disabled=value;}
-function tell(s){$('toast').hidden=false;$('toast').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,4200)}
-function add(a=null,b=null){let k=a?.kind||b?.kind||'id';if(!sizes[k])k='other';rows.push({c:[a,b],k,w:sizes[k][0],h:sizes[k][1]});if(!busy)render()}
-async function resetAll(){
- if(busy)return tell('انتظر اكتمال المعالجة');
- if(rows.length&&!confirm('بدء معاملة جديدة؟ سيتم حذف صور وبيانات المعاملة الحالية من التطبيق.'))return;
- setBusy(true);epoch++;
- rows=[];duplicateStash=[];moving=null;nativeDrag=null;missingNext=null;target=null;page=0;$('largePreview').replaceChildren();$('printRoot').replaceChildren();editing=null;pts=null;rot=0;drag=-1;selected=[];chosenRow=0;
- original.onload=null;original.onerror=null;original.removeAttribute('src');
- $('enlarged').removeAttribute('src');canvas.width=canvas.height=1;
- for(const id of ['files','camera'])$(id).value='';
- for(const d of document.querySelectorAll('dialog'))if(d.open)d.close();
- $('anyway').onclick=null;for(const id of ['warnings','which','rowTitle','degree'])$(id).textContent='';
- for(const url of exportURLs)URL.revokeObjectURL(url);exportURLs.clear();
- $('status').textContent='';$('meter').hidden=true;progressValue=0;progress(0,'جاري تجهيز المحرك','');
- clearTimeout(timer);$('toast').hidden=true;
- render();
- try{await closeOCR(defaultOCR)}finally{setBusy(false);tell('تم مسح المعاملة. المكتبات جاهزة للاستخدام التالي.')}
-}
-function choose(i=null,j=null){if(busy)return;target=i===null?null:[i,j];$('files').multiple=true;$('files').click()}
-$('files').onchange=e=>{const dest=target;target=null;loadFiles([...e.target.files],dest);e.target.value=''}
-function slotTarget(el){let slot=el?.closest?.('.slot');return slot?[Number(slot.dataset.row),Number(slot.dataset.face)]:null}
-function activeDragOrigin(){return nativeDrag||touchDrag?.origin}
-function dragTarget(el,origin=activeDragOrigin()){return el?.closest?.(origin?.type==='row'?'.row[data-index]':'.slot')||null}
-function dropDestination(el,origin=activeDragOrigin()){return origin?.type==='row'?Number(el?.closest?.('.row[data-index]')?.dataset.index):slotTarget(el)}
-function clearDrag(){document.querySelectorAll('.drag-over,.row-drop-before,.row-drop-after').forEach(el=>el.classList.remove('drag-over','row-drop-before','row-drop-after'));$('drop').classList.remove('dragging')}
-function highlightTarget(el,origin=activeDragOrigin()){
- clearDrag();if(!el)return;
- if(origin?.type==='row'){
-  const from=rows.indexOf(origin.row),to=Number(el.dataset.index);
-  if(from<0||from===to)return;
-  el.classList.add('drag-over',from>to?'row-drop-before':'row-drop-after');
- }else el.classList.add('drag-over');
-}
-function highlightDragAt(x,y){highlightTarget(dragTarget(document.elementFromPoint(x,y)))}
-function scrollEdges(){
- const h=window.innerHeight,head=document.querySelector('.top')?.getBoundingClientRect(),bar=document.querySelector('.toolbar')?.getBoundingClientRect();
- const top=Math.max(0,Math.min(h*.25,head?.bottom||0));
- const bottom=bar&&bar.height&&bar.top<h?Math.max(top+100,bar.top):h;
- return [top,bottom];
-}
-const dragScroll=CardDragScroll.create({
- active:()=>!busy&&(!!nativeDrag||!!touchDrag?.active),
- edges:scrollEdges,
- scroll:pixels=>{document.scrollingElement.scrollTop+=pixels},
- highlight:highlightDragAt
-});
-function beginCardDrag(){document.documentElement.classList.add('card-dragging')}
-function endDrag(){
- nativeDrag=null;dragScroll.stop();clearDrag();document.documentElement.classList.remove('card-dragging');
- document.querySelectorAll('.pick').forEach(el=>el.classList.remove('pick'));
-}
-function cancelCardDrag(){
- const wasDragging=!!nativeDrag||!!touchDrag?.active;
- if(touchDrag){clearTimeout(touchDrag.timer);touchDrag.ghost?.remove();touchDrag=null}
- if(wasDragging)endDrag();else dragScroll.stop();
-}
-function finishCardDrop(origin,dest){
- cancelCardDrag();moving=null;
- if(busy)return;
- if(origin){
-  const i=rows.indexOf(origin.row);
-  if(origin.type==='row'){if(i>=0&&Number.isInteger(dest)&&rows[dest]){moveRowTo(i,dest);return}}
-  else if(dest&&i>=0&&rows[i].c[origin.face]===origin.card){swap(i,origin.face,...dest);return}
- }
- render();
-}
-document.ondragover=e=>{
- e.preventDefault();if(busy)return;
- const destination=dragTarget(e.target,nativeDrag),internal=!!nativeDrag||[...e.dataTransfer.types].includes(CARD_DRAG),files=[...e.dataTransfer.types].includes('Files');
- if(nativeDrag)dragScroll.update(e.clientX,e.clientY);
- if(destination&&(internal||files)){highlightTarget(destination,nativeDrag);e.dataTransfer.dropEffect=internal?'move':'copy'}
- else if(files&&!internal){clearDrag();$('drop').classList.add('dragging');e.dataTransfer.dropEffect='copy'}
- else{clearDrag();e.dataTransfer.dropEffect='none'}
-};
-document.ondragleave=e=>{let el=dragTarget(e.target);if(el&&!el.contains(e.relatedTarget))el.classList.remove('drag-over','row-drop-before','row-drop-after');if(!e.relatedTarget){clearDrag();if(e.clientX<=0||e.clientY<=0||e.clientX>=innerWidth||e.clientY>=innerHeight)dragScroll.stop()}};
-document.ondrop=e=>{
- e.preventDefault();dragScroll.stop();clearDrag();if(busy){cancelCardDrag();return}const dest=slotTarget(e.target),dt=e.dataTransfer;
- // Brave/Chromium can include a file or URI in a native image drag.
- // An internal drag is always a move/swap, never a new upload.
- if(nativeDrag||[...dt.types].includes(CARD_DRAG)){
-  finishCardDrop(nativeDrag,dropDestination(e.target,nativeDrag));return;
- }
- if(dt.files.length){moving=null;loadFiles([...dt.files],dest&&!rows[dest[0]]?.c[dest[1]]?dest:null);return}
- moving=null;render();
-};
-document.onpaste=e=>{if(e.clipboardData.files.length&&!busy){e.preventDefault();loadFiles([...e.clipboardData.files])}};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(moving||nativeDrag||touchDrag)){cancelCardDrag();moving=null;render()}});
-window.addEventListener('blur',cancelCardDrag);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelCardDrag()});
+<input hidden id="camera" type="file" capture="environment" accept="image/*" onchange="loadFiles([...this.files]);this.value=''">
 
-// Touch: a short press still opens the card and swiping normally still scrolls.
-// A stationary long press starts a real move; the finger can then trigger edge scrolling.
-function touchPoint(e,id){return Array.from(e.changedTouches).find(t=>t.identifier===id)}
-function placeGhost(d,x,y){d.ghost.style.left=x+'px';d.ghost.style.top=y+'px'}
-$('list').addEventListener('touchstart',e=>{
- if(busy||nativeDrag||e.touches.length!==1){if(touchDrag)cancelCardDrag();return}
- const handle=e.target.closest?.('.row-handle'),img=e.target.closest?.('.slot img'),pos=slotTarget(img);
- let origin,el;
- if(handle){const row=rows[Number(handle.dataset.index)];if(!row)return;origin={type:'row',row};el=handle}
- else{if(!pos||!img)return;const [i,j]=pos,card=rows[i]?.c[j];if(!card)return;origin={row:rows[i],face:j,card};el=img}
- const t=e.changedTouches[0],d={id:t.identifier,x:t.clientX,y:t.clientY,origin,active:false,el};
- if(touchDrag)cancelCardDrag();touchDrag=d;
- d.timer=setTimeout(()=>{
-  if(touchDrag!==d||busy||!el.isConnected)return;
-  d.active=true;moving=null;beginCardDrag();el.closest(origin.type==='row'?'.row':'.slot').classList.add('pick');
-  if(origin.type==='row'){
-   d.ghost=document.createElement('div');d.ghost.className='touch-row-ghost';
-   const label=document.createElement('b');label.textContent='السطر '+(rows.indexOf(origin.row)+1);d.ghost.append(label);
-   for(const c of origin.row.c){const thumb=document.createElement(c?'img':'span');if(c){thumb.src=c.img;thumb.alt=''}else thumb.textContent='—';d.ghost.append(thumb)}
-  }else{d.ghost=document.createElement('img');d.ghost.className='touch-card-ghost';d.ghost.src=origin.card.img;d.ghost.alt=''}
-  d.ghost.setAttribute('aria-hidden','true');document.body.append(d.ghost);
-  placeGhost(d,d.x,d.y);highlightDragAt(d.x,d.y);dragScroll.update(d.x,d.y);
- },300);
-},{passive:true});
-document.addEventListener('touchmove',e=>{
- const d=touchDrag;if(!d)return;
- if(e.touches.length!==1){cancelCardDrag();return}
- const t=touchPoint(e,d.id);if(!t)return;
- if(!d.active){if(Math.hypot(t.clientX-d.x,t.clientY-d.y)>9)cancelCardDrag();return}
- if(e.cancelable)e.preventDefault();d.x=t.clientX;d.y=t.clientY;
- placeGhost(d,d.x,d.y);highlightDragAt(d.x,d.y);dragScroll.update(d.x,d.y);
-},{passive:false});
-document.addEventListener('touchend',e=>{
- const d=touchDrag;if(!d)return;const t=touchPoint(e,d.id);if(!t)return;
- if(!d.active){cancelCardDrag();return}
- if(e.cancelable)e.preventDefault();ignoreTouchClick={x:t.clientX,y:t.clientY,until:performance.now()+500};
- finishCardDrop(d.origin,dropDestination(document.elementFromPoint(t.clientX,t.clientY),d.origin));
-},{passive:false});
-document.addEventListener('touchcancel',()=>{if(touchDrag)cancelCardDrag()},{passive:true});
-document.addEventListener('contextmenu',e=>{if(touchDrag&&e.target.closest?.('.slot img,.row-handle'))e.preventDefault()});
-document.addEventListener('click',e=>{
- const p=ignoreTouchClick;if(p&&performance.now()<p.until&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<25){e.preventDefault();e.stopImmediatePropagation();ignoreTouchClick=null}
-},true);
-async function demo(){let generation=epoch;try{let r=await fetch('sample.jpg');if(!r.ok)throw Error('sample');let f=await r.blob();if(generation!==epoch||busy)return;$("read").checked=true;loadFiles([f])}catch{tell('تعذر تحميل المثال، جرّب مرة أخرى')}}
-function data(f){return new Promise((resolve,reject)=>{let r=new FileReader;r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(f)})}
-async function loadFiles(files,dest=null){
-if(busy||!files.length)return;setBusy(true);moving=null;
-const read=$('read').checked,auto=$('auto').checked,sharpen=$('sharpen').checked;
-$('meter').hidden=false;progressValue=0;$('meterFill').style.transform='scaleX(0)';$('status').textContent='';progress(3,'جاري تجهيز المحرك','قد يستغرق تحميل المكتبات أول مرة بعض الوقت.');
-try{
-const result=await runLocalBatch(files,async(f)=>{
- if(f.size>25*1024**2)throw Error('file size');
- let raw=await data(f),src=raw;if(f.size>3200000)src=(await source(raw)).toDataURL('image/jpeg',.97);
- let found=await api('scan',{src,auto});
- for(let c of found)Object.assign(c,{src,rot:0,enhance:false,ids:[]});
- return found;
-},{read,sharpen,enhancement:enhancementMode,onProgress:({scanned,detected,processed,total,lanes})=>{
- const done=3+24*scanned/Math.max(1,total)+68*processed/Math.max(1,total,detected);
- progress(Math.min(95,done),scanned<total?'قص وتحليل المستمسكات':'تحليل وتوضيح الصور','تم قص '+scanned+' من '+total+' • معالجة '+processed+' من '+detected+' • '+lanes+' مسار');
-}});
-let {cards,failed:fail,errors,elapsed}=result;progress(97,'ترتيب النتائج','جاري تجهيز المعاينة');
-// Mark the extracted content rather than the input file; front and back
-// in one photograph stay separate. Retain removed duplicates for explicit undo.
-const filtered=await CardDuplicates.filter(cards,rows.flatMap(r=>r.c).filter(Boolean));
-let clean=filtered.unique;
-duplicateStash.push(...filtered.duplicates);
-if(dest&&clean.length&&rows[dest[0]]&&!rows[dest[0]].c[dest[1]]){
- let r=rows[dest[0]],side=dest[1]?'back':'front';
- let candidates=clean.filter(c=>c.side===side&&(!r.c[1-dest[1]]||!pairProblem(...(dest[1]?[r.c[0],c]:[c,r.c[1]]))));
- let c=candidates.length===1?candidates[0]:clean.length===1?clean[0]:null;
- if(c){
-  let pair=r.c.slice();pair[dest[1]]=c;let reason=pairProblem(...pair);
-  if(!reason&&(!c.side||c.side===side)){r.c=pair;if(!pair[1-dest[1]]&&sizes[c.kind])Object.assign(r,{k:c.kind,w:sizes[c.kind][0],h:sizes[c.kind][1]});r.provisional=false;r.suggest=!!(pair[0]&&pair[1]&&shared(...pair));clean=clean.filter(x=>x!==c)}
-  else tell('الوجه أو النوع مختلف؛ أبقيت المستمسك في سطر مستقل للمراجعة');
- }
-}
-organize(clean);
-render();progress(100,'اكتملت المعالجة','النتائج جاهزة للمراجعة');await new Promise(r=>setTimeout(r,280));$('status').textContent='الصور المستخرجة: '+cards.length+' • الأزواج المقترحة بالمعاملة: '+rows.filter(r=>r.suggest).length+' • الزمن: '+(elapsed/1000).toFixed(1)+' ث'+(filtered.duplicates.length?' • استبعدت '+filtered.duplicates.length+' صورة متكررة':'')+(fail?' • صور تعذرت قراءتها: '+fail:'')+(errors?' • تعذرت قراءة الأرقام لبعض البطاقات':'');
-}catch(e){tell('تعذرت معالجة الدفعة، حاول رفعها مرة أخرى.');console.error(e?.message||'batch failed');}
-finally{$('meter').hidden=true;setBusy(false)}}
-function swap(i,j,k,l){
- if(busy)return;let a=rows[i],b=rows[k];if(!a||!b||!a.c[j]&& !b.c[l]){moving=null;render();return}
- if(i===k&&j===l){moving=null;render();return}
- const emptyA=!a.c.some(Boolean),emptyB=!b.c.some(Boolean),metaA={k:a.k,w:a.w,h:a.h},metaB={k:b.k,w:b.w,h:b.h};
- [a.c[j],b.c[l]]=[b.c[l],a.c[j]];
- if(emptyA&&a.c.some(Boolean))Object.assign(a,metaB);
- if(emptyB&&b.c.some(Boolean))Object.assign(b,metaA);
- a.suggest=b.suggest=false;a.provisional=b.provisional=false;moving=null;render();
-}
-function move(i,j){if(moving)swap(...moving,i,j);else{moving=[i,j];render();tell('اضغط الخانة المطلوبة، أو نفس الصورة للإلغاء')}}
-function moveRowTo(i,k){
- if(busy||!Number.isInteger(i)||!Number.isInteger(k)||!rows[i]||!rows[k])return;
- if(i!==k){const [row]=rows.splice(i,1);rows.splice(k,0,row)}
- moving=null;render();
-}
-function reorder(i,n){moveRowTo(i,i+n)}
-function removeRow(i){if(rows[i]&&(!rows[i].c.some(Boolean)||confirm('حذف هذا السطر؟'))){rows.splice(i,1);moving=null;render()}}
-function setKind(i,k){if(!rows[i]||!sizes[k])return;Object.assign(rows[i],{k,w:sizes[k][0],h:sizes[k][1]});if(!busy)render()}
-let selected=[],chosenRow=0;
-function rowOptions(i){if(busy)return;chosenRow=i;$('rowTitle').textContent='السطر '+(i+1)+' • '+sizes[rows[i].k][2]+' • '+rows[i].w+' × '+rows[i].h+' ملم';$('rowMenu').showModal()}
-function inspect(i,j){
- if(moving)return move(i,j);
- if(!rows[i].c[j])return choose(i,j);
- selected=[i,j];$('which').textContent=(j?'الظهر':'الوجه')+' • '+(i+1);
- $('compare').textContent=rows[i].c[j].enhance?'عرض الأصل':'توضيح الصورة';$('enlarged').src=rows[i].c[j].img;$('actions').showModal()
-}
-async function compareView(){
- let [i,j]=selected,c=rows[i].c[j],generation=epoch;$('compare').disabled=true;
- try{await enhanced(c,!c.enhance,c.enhanceMode||enhancementMode);if(generation!==epoch)return;$('enlarged').src=c.img;$('compare').textContent=c.enhance?'عرض الأصل':'توضيح الصورة';render()}finally{$('compare').disabled=false}
-}
-function action(fn){$('actions').close();$('enlarged').removeAttribute('src');fn(...selected)}
-async function rotateOne(i,j,step=1){if(busy)return;let c=rows[i]?.c[j];if(!c)return;setBusy(true);try{let rot=(c.rot+step+4)%4;let {img}=await api('crop',{src:c.src,p:c.p,rot,enhance:false});Object.assign(c,{img,rot,base:img});await enhanced(c,c.enhance,c.enhanceMode||enhancementMode);render()}catch{tell('تعذر تدوير المستمسك')}finally{setBusy(false)}}
-function clearSlot(i,j){
- if(busy||!rows[i]?.c[j])return;
- const row=rows[i];cancelCardDrag();row.c[j]=null;moving=null;
- if(!row.c.some(Boolean))rows.splice(i,1);
- else{row.suggest=false;row.provisional=false}
- render();
-}
-function slot(c,i,j){
- let x=i+','+j,label=j?'الظهر':'الوجه';
- const buttons=c?`<div class="card-actions" role="group" aria-label="أدوات ${label}"><button title="تدوير يميناً" aria-label="تدوير يميناً" onclick="event.stopPropagation();rotateOne(${x},1)">↻</button><button title="تدوير يساراً" aria-label="تدوير يساراً" onclick="event.stopPropagation();rotateOne(${x},-1)">↺</button><button title="قص وتعديل الزوايا" aria-label="قص وتعديل الزوايا" onclick="event.stopPropagation();edit(${x})">✂</button><button title="حذف الوجه" aria-label="حذف الوجه" onclick="event.stopPropagation();clearSlot(${x})">×</button></div>`:'';
- return `<div class="slot ${moving?.join(',')===x?'pick':''} ${!c&&rows[i].c[1-j]?'missing-side':''}" data-row="${i}" data-face="${j}" style="--ratio:${rows[i].w}/${rows[i].h}">${c?`<img draggable="true" alt="${label} ${i+1}" tabindex="0" role="button" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();inspect(${x})}" ondragstart="startDrag(event,${x})" ondragend="endDrag()" onclick="inspect(${x})" src="${c.img}">${buttons}`:`<button class="missing" onclick="inspect(${x})"><b>${moving?'انقل إلى هنا':label}</b><small>اضغط لاختيار صورة أو اسحب بطاقة</small></button>`}</div>`
-}
-function startDrag(e,i,j){
- if(busy||touchDrag||!rows[i]?.c[j]){e.preventDefault();return}
- moving=null;nativeDrag={row:rows[i],face:j,card:rows[i].c[j]};e.dataTransfer.clearData();e.dataTransfer.effectAllowed='move';e.dataTransfer.setData(CARD_DRAG,'move');e.currentTarget.closest('.slot').classList.add('pick');beginCardDrag();
-}
-function startRowDrag(e,i){
- if(busy||touchDrag||!rows[i]){e.preventDefault();return}
- moving=null;nativeDrag={type:'row',row:rows[i]};e.dataTransfer.clearData();e.dataTransfer.effectAllowed='move';e.dataTransfer.setData(CARD_DRAG,'row');
- const handle=e.currentTarget,row=handle.closest('.row'),r=row.getBoundingClientRect(),h=handle.getBoundingClientRect();
- e.dataTransfer.setDragImage(row,Math.round(h.left-r.left+h.width/2),Math.round(h.top-r.top+h.height/2));
- row.classList.add('pick');beginCardDrag();
-}
-function copyCard(i,j){let r=rows[i],c=r.c[j];if(!c)return;const pair=[null,null];pair[j]={...c,ids:[...(c.ids||[])],runs:[...(c.runs||[])]};rows.splice(i+1,0,{...r,c:pair,suggest:false,provisional:false});render()}
-function copyRow(i){const r=rows[i];if(!r||!r.c.some(Boolean))return;rows.splice(i+1,0,{...r,c:r.c.map(c=>c?{...c,ids:[...(c.ids||[])],runs:[...(c.runs||[])]}:null)});render()}
-function restoreDuplicates(){if(busy)return;const cards=duplicateStash.splice(0);if(!cards.length)return;organize(cards);render();tell('استعدت '+cards.length+' صورة للمراجعة')}
-function syncEnhancement(){
- const cards=rows.flatMap(r=>r.c).filter(Boolean),all=cards.length?cards.every(c=>c.enhance):$('sharpen').checked,some=cards.some(c=>c.enhance);
- $('enhanceAll').checked=all;$('enhanceAll').indeterminate=cards.length>0&&some&&!all;
- for(const prefix of ['uploadEnh','printEnh'])for(const m of [1,2])$(prefix+m).setAttribute('aria-pressed',String(enhancementMode===m));
-}
-async function chooseEnhancement(method){if(busy)return;enhancementMode=method;await setEnhancement(true)}
-async function setEnhancement(on){
- if(busy)return;
- $('sharpen').checked=on;$('enhanceAll').checked=on;$('enhanceAll').indeterminate=false;setBusy(true);
- try{for(const c of rows.flatMap(r=>r.c).filter(Boolean)){if(c.enhance!==on||on&&c.enhanceMode!==enhancementMode)await enhanced(c,on,enhancementMode)}}catch{tell('تعذر تحسين بعض الصور')}finally{render();setBusy(false)}
-}
-function combine(i,k){
- if(k==='')return;
- let a=rows[i],b=rows[+k];if(!a.c[0]||!b.c[1]||a.c[1]||b.c[0])return;
- a.c[1]=b.c[1];a.suggest=false;a.provisional=false;rows.splice(+k,1);moving=null;render()
-}
-function render(){
- if(nativeDrag||touchDrag)cancelCardDrag();
- document.body.classList.toggle('has-review',!!rows.length);if(!busy)$('status').textContent=rows.length?'صور المعاملة: '+rows.flatMap(r=>r.c).filter(Boolean).length+' • الأزواج المقترحة: '+rows.filter(r=>r.suggest).length:'';
- $('review').hidden=$('printing').hidden=!rows.length;$('upload').classList.toggle('compact',!!rows.length);$('workTitle').textContent=rows.length?'راجع الترتيب':'تجهيز المستمسكات';$('workSub').textContent=rows.length?'الوجه والظهر، بالترتيب الذي تختاره للطباعة.':'ارفع صور المستمسكات، وجه وظهر، بأي ترتيب.';$('chooseBtn').textContent=rows.length?'＋ أضف صور أخرى':'＋ اختيار الصور';$('restoreDup').hidden=!duplicateStash.length;$('rowCount').textContent=rows.filter(r=>r.c.some(Boolean)).length+' مستمسك';
- $('clean').hidden=!rows.some(r=>!r.c.some(Boolean));
- let names={id:'وطنية',home:'سكن',food:'تموينية',military:'عسكرية',driver:'سوق',voter:'ناخب',student:'طالب',work:'وظيفية',civil:'أحوال',other:'غير محدد',custom:'مخصص'};
- $('list').innerHTML=rows.map((r,i)=>{
- let choices=rows.map((b,j)=>b.k===r.k&&b.c[1]&&!b.c[0]?`<option value="${j}">ظهر السطر ${j+1}</option>`:'').join('');
- return `<div class="row" data-index="${i}">${slot(r.c[0],i,0)+slot(r.c[1],i,1)}
- <div class="tools"><button type="button" class="row-handle" data-index="${i}" draggable="true" title="اسحب الرقم لنقل الوجه والظهر معاً" aria-label="نقل المستمسك ${i+1} كاملاً؛ اسحب أو استخدم سهم الأعلى والأسفل" ondragstart="startRowDrag(event,${i})" ondragend="endDrag()" onkeydown="if(event.key==='ArrowUp'||event.key==='ArrowDown'){event.preventDefault();const next=${i}+(event.key==='ArrowUp'?-1:1);if(rows[next]){moveRowTo(${i},next);document.querySelector('.row-handle[data-index=&quot;'+next+'&quot;]')?.focus()}}">${i+1}</button><select title="نوع المستمسك" onchange="setKind(${i},this.value)">${Object.keys(sizes).map(k=>`<option value="${k}" ${k===r.k?'selected':''}>${names[k]}</option>`).join('')}</select><button aria-label="رفع السطر" onclick="reorder(${i},-1)" ${i?'':'disabled'}>▲</button><button aria-label="تنزيل السطر" onclick="reorder(${i},1)" ${i===rows.length-1?'disabled':''}>▼</button><button title="خيارات السطر" aria-label="خيارات السطر ${i+1}" class="more" onclick="rowOptions(${i})">•••</button></div>
- <div class="caption">${pairProblem(...r.c)?'<span class="warn">'+pairProblem(...r.c)+'</span>':''}${r.c.some(c=>c?.review)?'<span class="warn">راجع القص أو القراءة</span>':''}
- ${r.provisional?'<span class="warn">ربط حسب النوع فقط — تأكد من المطابقة</span>':''}${r.suggest&&!r.provisional?'<span style="color:#116f60">✓ تطابق رقم مقروء</span>':''}
+<dialog id="previewDialog"><nav><b id="previewTitle">معاينة الطباعة</b><button class="left" onclick="$('previewDialog').close()">إغلاق</button></nav><div id="largePreview"></div></dialog>
+<dialog id="rowMenu"><h3 id="rowTitle"></h3><div class="menu"><button onclick="$('rowMenu').close();swap(chosenRow,0,chosenRow,1)">تبديل الوجه والظهر</button><button onclick="$('rowMenu').close();copyRow(chosenRow)">نسخ السطر كاملاً</button><button class="danger" onclick="$('rowMenu').close();removeRow(chosenRow)">حذف السطر</button><button class="quiet" onclick="$('rowMenu').close()">رجوع</button></div></dialog>
+<dialog id="warning"><h3>راجع قبل الطباعة</h3><div id="warnings"></div><footer><button class="primary" onclick="$('warning').close();$('review').scrollIntoView()">مراجعة المستمسكات</button><button id="anyway">اطبع على أي حال</button></footer></dialog>
+<dialog id="ask"><h3 id="askTitle"></h3><p id="askText"></p><footer><button id="askYes" class="danger"></button><button id="askNo">رجوع</button></footer></dialog>
+<dialog id="actions"><nav><b id="which"></b><button class="left" onclick="$('actions').close()">إغلاق</button></nav><img id="enlarged" alt="المستمسك مكبّر"><footer><button id="compare" onclick="compareView()">عرض الأصل</button><button class="primary" onclick="action(edit)">تعديل الزوايا</button><button onclick="action(rotateOne)">تدوير</button><button onclick="action(move)">نقل</button><button onclick="action(copyCard)">نسخ</button><button class="danger" onclick="action(clearSlot)">حذف</button></footer></dialog>
+<dialog id="editor"><nav><h3>ضبط زوايا البطاقة</h3><button class="left" onclick="$('editor').close()">إغلاق</button></nav><p>اسحب النقاط إلى حواف المستمسك. الدوران يُطبَّق بعد القص.</p><canvas id="cv"></canvas><p id="editorMsg" class="warn" role="alert" hidden></p><footer><button onclick="full()">كامل الصورة</button><button onclick="turn()">تدوير <span id="degree"></span></button><label><input type="checkbox" id="enh"> تحسين الصورة</label><button id="applyBtn" class="primary left" onclick="applyEdit()">تطبيق</button></footer></dialog>
+<div id="toast" role="status" hidden><span id="toastText"></span><button id="toastUndo" onclick="undo()" hidden>تراجع</button></div>
 
- ${r.c[0]&&!r.c[1]&&choices?`<select onchange="combine(${i},this.value)"><option value="">اختر الظهر يدوياً</option>${choices}</select>`:''}
- ${!['id','home'].includes(r.k)?['w','h'].map((x,k)=>`<input type="number" title="${k?'ارتفاع':'عرض'} بالملم" value="${r[x]}" onchange="rows[${i}].${x}=Math.max(10,Math.min(${k?62:91},+this.value));render()">`).join(' × ')+' ملم':''}
-</div></div>`
- }).join('');syncEnhancement();preview()
-}
-function options(){const clamp=id=>Math.max(-5,Math.min(5,+$(id).value||0));return {duplex:$('mode').value==='two',perDocument:$('mode').value==='each',dx:clamp('dx'),dy:clamp('dy')}}
-function printRows(){return rows.filter(r=>r.c.some(Boolean)).map(r=>[r.c[0]?.img||null,r.c[1]?.img||null,r.w,r.h,!!(r.c[0]?.rot%2),!!(r.c[1]?.rot%2)])}
-function setMode(mode){$('mode').value=mode;$('modeOne').setAttribute('aria-pressed',mode==='one');$('modeTwo').setAttribute('aria-pressed',mode==='two');$('modeEach').setAttribute('aria-pressed',mode==='each');preview()}
-function makeSheet(p,showMissing=true){
- const el=document.createElement('div');el.className='sheet';
- for(const t of p.items){const im=new Image();im.alt='';im.src=t.img;im.style.cssText='width:'+t.w/2.1+'%;height:'+t.h/2.97+'%;left:'+t.x/2.1+'%;top:'+t.y/2.97+'%';el.append(im)}
- if(showMissing)for(const t of p.missing||[]){const mark=document.createElement('span');mark.className='missing-print-slot';mark.title=t.face?'الظهر ناقص':'الوجه ناقص';mark.style.cssText='width:'+t.w/2.1+'%;height:'+t.h/2.97+'%;left:'+t.x/2.1+'%;top:'+t.y/2.97+'%';el.append(mark)}
- return el;
-}
-function missingPositions(){return rows.flatMap((r,i)=>r.c.some(Boolean)?r.c.flatMap((c,j)=>c?[]:[[i,j]]):[])}
-function updateMissing(){
- const missing=missingPositions();$('missingWarning').hidden=!missing.length;
- $('missingCount').textContent=missing.length?'الصور الناقصة: '+missing.length+' — لا تُطبع الإطارات الفارغة.':'';
- if(!missing.length)missingNext=null;
- $('printAnyway').textContent=missingNext&&!missingNext.open?'نزّل على أي حال':'اطبع على أي حال';
-}
-function focusMissing(){
- const pos=missingPositions()[0];if(!pos)return;
- const slot=$('list').querySelector('.slot[data-row="'+pos[0]+'"][data-face="'+pos[1]+'"] .missing');slot?.scrollIntoView({block:'center',behavior:'smooth'});slot?.focus({preventScroll:true});
-}
-function continueMissing(){const next=missingNext||{fmt:'pdf',open:true};missingNext=null;updateMissing();return saveFile(next.fmt,next.open,true)}
-function pageLabel(p){return 'ورقة '+p.sheet+(p.side==='one'?'':p.side==='front'?' · الوجه':' · الظهر')+(p.items.length?'':' (فارغ للمحاذاة)')}
-function preview(){
- const pages=DocumentLayout.plan(printRows(),options()),holder=$('sheets');holder.replaceChildren();
- for(const p of pages){
-  const wrap=document.createElement('button');wrap.type='button';wrap.className='paper';wrap.setAttribute('aria-label',pageLabel(p)+'، تكبير المعاينة');
-  const label=document.createElement('span');label.textContent=pageLabel(p);wrap.append(makeSheet(p),label);
-  wrap.onclick=()=>{$('largePreview').replaceChildren(makeSheet(p));$('previewTitle').textContent=pageLabel(p);$('previewDialog').showModal()};holder.append(wrap);
- }
- $('hint').textContent=pages.length?(options().perDocument?'كل مستمسك في ورقة A4 مستقلة، والوجه والظهر في الورقة نفسها.':options().duplex?'اطبع على الوجهين مع القلب على الحافة الطويلة؛ الوجه والظهر متطابقان في الموضع.':'الوجه يمين والظهر يسار في الورقة نفسها. اختر الحجم الفعلي عند الطباعة.'):'أضف مستمسكاً لتظهر معاينة الطباعة.';
- $('summary').textContent=pages.length?pages.length+' صفحة • '+rows.flatMap(r=>r.c).filter(Boolean).length+' صورة':'لا توجد صفحات للطباعة';
- $('printBtn').disabled=!pages.length;updateMissing();
-}
-function preparePrint(pages){const root=$('printRoot');root.replaceChildren();for(const p of pages){const el=makeSheet(p,false);el.classList.add('print-page');root.append(el)}return root}
-async function printNow(pages){
- const root=preparePrint(pages);
- await Promise.all([...root.querySelectorAll('img')].map(im=>im.decode()));
- window.print();
-}
-window.addEventListener('beforeprint',()=>{if(!$('printRoot').children.length)preparePrint(DocumentLayout.plan(printRows(),options()))});
-window.addEventListener('afterprint',()=>$('printRoot').replaceChildren());
-$('previewDialog').addEventListener('close',()=>$('largePreview').replaceChildren());
-async function saveFile(fmt,open=false,allowMissing=false,allowIssues=false){
- if(busy)return;
- const printable=printRows();if(!printable.length)return tell('أضف صور المستمسكات أولاً');
- if(missingPositions().length&&!allowMissing){missingNext={fmt,open};updateMissing();$('missingWarning').scrollIntoView({block:'center',behavior:'smooth'});$('printAnyway').focus({preventScroll:true});return}
- const issues=rows.flatMap((r,i)=>{if(!r.c[0]||!r.c[1])return [];let warning=pairProblem(...r.c)||(r.provisional?'ربط مقترح — تأكد من المطابقة':'');return warning?['السطر '+(i+1)+' • '+warning]:[]});
- if(issues.length&&!allowIssues){$('warnings').textContent=issues.join('\n');$('anyway').textContent=open?'اطبع على أي حال':'نزّل على أي حال';$('anyway').onclick=()=>{$('warning').close();saveFile(fmt,open,true,true)};$('warning').showModal();return}
- const generation=epoch,opts=options();setBusy(true);
- try{
-  if(open){await printNow(DocumentLayout.plan(printable,opts));return}
-  const blob=await api(fmt,{...opts,rows:printable},true);if(generation!==epoch)return;
-  const url=URL.createObjectURL(blob);exportURLs.add(url);const a=document.createElement('a');a.href=url;a.download='Mohammed-'+Date.now()+'.'+fmt;a.click();setTimeout(()=>{URL.revokeObjectURL(url);exportURLs.delete(url)},300000);
- }catch(e){tell(e?.message||'تعذر تجهيز الطباعة')}finally{setBusy(false)}
-}
-let original=new Image(),editing,pts,rot,drag=-1,canvas=$('cv'),ctx=canvas.getContext('2d');
-function edit(i,j){if(busy||!rows[i]?.c[j])return;moving=null;editing=rows[i].c[j];pts=editing.p.map(p=>p.slice());rot=editing.rot;$('enh').checked=editing.enhance;
-original.onload=()=>{let s=Math.min(1,1100/Math.max(original.width,original.height));canvas.width=original.width*s;canvas.height=original.height*s;draw();$('editor').showModal()};original.src=editing.src}
-function turn(){rot=(rot+1)%4;draw()}
-function full(){pts=[[0,0],[1,0],[1,1],[0,1]];draw()}
-function draw(){let w=canvas.width,h=canvas.height;$('degree').textContent=rot*90+'°';ctx.drawImage(original,0,0,w,h);ctx.beginPath();pts.forEach(([x,y])=>ctx.lineTo(x*w,y*h));ctx.closePath();ctx.strokeStyle='#00ffcb';ctx.lineWidth=w/250;ctx.stroke();ctx.fillStyle='#00ffcb22';ctx.fill();ctx.fillStyle='#00776b';ctx.strokeStyle='white';for(let [x,y] of pts){ctx.beginPath();ctx.arc(x*w,y*h,Math.max(w,h)*.018,0,7);ctx.fill();ctx.stroke()}}
-function point(e){let b=canvas.getBoundingClientRect();return [(e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height].map(x=>Math.max(0,Math.min(1,x)))}
-canvas.onpointerdown=e=>{let [x,y]=point(e),ds=pts.map(([a,b])=>Math.hypot(a-x,b-y));drag=ds.indexOf(Math.min(...ds));canvas.setPointerCapture(e.pointerId)}
-canvas.onpointermove=e=>{if(drag>=0){pts[drag]=point(e);draw()}}
-canvas.onpointerup=canvas.onpointercancel=()=>drag=-1;
-async function applyEdit(){if(busy)return;setBusy(true);try{let card=editing,generation=epoch,args={src:card.src,p:pts,rot,enhance:$('enh').checked},res=await api('crop',{...args,enhance:false});if(generation!==epoch)return;Object.assign(card,args,res,{base:res.img,review:false,ids:[],runs:[]});await enhanced(card,args.enhance,card.enhanceMode||enhancementMode);if(generation!==epoch)return;let row=rows.find(r=>r.c.includes(card));if(row)row.suggest=false;$('editor').close();render()}catch{alert('تحقق من ترتيب الزوايا الأربع دون تقاطع.')}finally{setBusy(false)}}
-render()
-</script></body></html>
+<script async src="opencv.js"></script>
+<script src="documents.js"></script>
+<script src="edges.js"></script>
+<script src="vision.js"></script>
+<script src="enhance.js"></script>
+<script src="ocr.js"></script>
+<script src="pairing.js"></script>
+<script src="export.js"></script>
+<script src="batch.js"></script>
+<script src="drag-scroll.js"></script>
+<script defer src="tesseract.min.js"></script>
+<script defer src="docx.js"></script>
+<script defer src="jspdf.umd.min.js"></script>
+<script src="app.js"></script>
+<script defer src="cache.js"></script>
+</body>
+</html>

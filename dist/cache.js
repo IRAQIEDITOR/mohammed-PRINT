@@ -1,27 +1,41 @@
-// Cache the unchanged execution libraries on the user's device. Document photos,
-// recognized text, exports, and navigation responses are intentionally excluded.
-if('serviceWorker' in navigator && window.isSecureContext){
- navigator.serviceWorker.addEventListener('message',e=>{
-  if(e.data?.type!=='ENGINE_STATUS')return;
-  const n=document.getElementById('engineNote');
-  if(n)n.textContent=e.data.count>=4?'المكتبات المستخدمة محفوظة على جهازك':'المكتبات تُحمَّل عند الحاجة أول مرة';
- });
- navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(reg=>{
-  const status=()=>reg.active?.postMessage({type:'ENGINE_STATUS'});
-  status();window.addEventListener('load',status,{once:true});
-  // In the initial page, scripts might load before the worker takes control.
-  // Reuse the browser HTTP cache when available, after the page is idle.
-  const warm=async()=>{
-   if(!navigator.serviceWorker.controller)return;
-   for(const name of ['opencv.js','tesseract.min.js','docx.js','jspdf.umd.min.js']){
-    // Only warm resources this page has actually loaded, never both OCR cores.
-    if(performance.getEntriesByName(new URL(name,location.href).href).length){
-     try{const r=await fetch(name,{cache:'force-cache'});await r.arrayBuffer()}catch{}
-    }
-   }
-   status();
+// Registers sw.js and prepares offline use after the page is idle.
+// Photos, recognised text and exports are never cached.
+(() => {
+  const note = document.getElementById('engineNote');
+  const say = (text, ready = false) => {
+    note.textContent = text;
+    note.classList.toggle('ready', ready);
   };
-  const schedule=()=>{if('requestIdleCallback' in window)requestIdleCallback(warm,{timeout:4000});else setTimeout(warm,1500)};
-  if(document.readyState==='complete')schedule();else window.addEventListener('load',schedule,{once:true});
- }).catch(()=>{const n=document.getElementById('engineNote');if(n)n.textContent='يستخدم المتصفح ذاكرة المكتبات الاعتيادية'});
-}
+  // The claude.ai preview frame blocks service workers and the camera.
+  if (typeof window.claude?.use === 'function') {
+    document.getElementById('cameraBtn').hidden = true;
+    return say('نسخة تجريبية');
+  }
+  if (!('serviceWorker' in navigator) || !window.isSecureContext) return say('');
+
+  // Tesseract loads one of two cores; only keep the one this browser uses.
+  const SIMD_TEST = new Uint8Array([
+    0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11,
+  ]);
+  const simd = WebAssembly.validate(SIMD_TEST);
+  const skip = simd ? 'tesseract-core-lstm.wasm.js' : 'tesseract-core-simd-lstm.wasm.js';
+
+  navigator.serviceWorker.addEventListener('message', (e) => {
+    if (e.data?.type === 'OFFLINE_PROGRESS' && e.data.done < e.data.total)
+      say(`تجهيز العمل بدون إنترنت ${e.data.done}/${e.data.total}`);
+    if (e.data?.type === 'OFFLINE_RESULT')
+      say(e.data.ready ? 'جاهز للعمل بدون إنترنت' : 'يحتاج إنترنت حالياً', e.data.ready);
+  });
+  navigator.serviceWorker
+    .register('./sw.js', { scope: './', updateViaCache: 'none' })
+    .then(() => navigator.serviceWorker.ready)
+    .then((reg) => {
+      const prepare = () => reg.active?.postMessage({ type: 'PREPARE_OFFLINE', skip });
+      const idle = () =>
+        'requestIdleCallback' in window ? requestIdleCallback(prepare, { timeout: 4000 }) : setTimeout(prepare, 1500);
+      if (document.readyState === 'complete') idle();
+      else window.addEventListener('load', idle, { once: true });
+      navigator.storage?.persist?.().catch(() => {});
+    })
+    .catch(() => say(''));
+})();
