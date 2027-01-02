@@ -16,3 +16,5 @@
   Cache-Control: no-cache
 /edges.js
   Cache-Control: no-cache
+/drag-scroll.js
+  Cache-Control: no-cache

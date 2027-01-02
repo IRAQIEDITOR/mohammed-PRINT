@@ -100,3 +100,8 @@ button.paper{display:block;width:146px!important;min-height:0;background:transpa
 .enhancement-choice button[aria-pressed=true]{background:#3c574f;border-color:#618e7f;color:#e2fcf4}
 .mode-group{flex-wrap:wrap}
 @media(max-width:600px){.enhancement-choice button,.mode-group button{font-size:11px;padding:4px 6px}.mode-group{max-width:100%}}
+
+/* While holding a card, scrolling is continuous rather than a queued smooth scroll. */
+html.card-dragging{scroll-behavior:auto}
+.slot img{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.touch-card-ghost{position:fixed;z-index:1000;width:125px;max-width:38vw;height:auto;max-height:110px;object-fit:contain;transform:translate(-50%,-105%);border:2px solid #75d9bd;border-radius:8px;background:#19262f;box-shadow:0 8px 25px #0008;pointer-events:none;opacity:.92}
